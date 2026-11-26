@@ -77,7 +77,8 @@ internal fun CaptureTopBar(
                     testTag = CaptureTestTags.TOPBAR_VIDEO_RESOLUTION,
                     description = if (rawCodec) "RAW video records Open Gate."
                     else "Video resolution ${state.videoResolution.label}. Tap to change.",
-                    enabled = !videoLocked && !rawCodec,
+                    enabled = !videoLocked && !rawCodec && (state.videoModeAvailability
+                        ?.resolutions(state.videoFps, state.videoAspect)?.size ?: 0) > 1,
                     orientation = state.orientation,
                     rotateLabel = false,
                     onClick = {
@@ -95,7 +96,8 @@ internal fun CaptureTopBar(
                     label = "${state.effectiveVideoFps()}",
                     testTag = CaptureTestTags.TOPBAR_VIDEO_FPS,
                     description = "Video frame rate ${state.effectiveVideoFps()} fps. Tap to change.",
-                    enabled = !videoLocked,
+                    enabled = !videoLocked && (state.videoModeAvailability
+                        ?.rates(state.videoResolution, state.videoAspect)?.size ?: 0) > 1,
                     orientation = state.orientation,
                     onClick = {
                         haptics.selection()
