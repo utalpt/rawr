@@ -74,6 +74,8 @@ import com.rawr.camera.model.CaptureMode
 import com.rawr.camera.model.CaptureSavePhase
 import com.rawr.camera.model.CaptureUiState
 import com.rawr.camera.model.LongExposureUiState
+import com.rawr.camera.model.effectiveVideoFps
+import com.rawr.camera.video.effectiveVideoResolution
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -152,7 +154,7 @@ internal fun CaptureControls(
                         orientation = state.orientation,
                         onClick = onToggleVideoRecording,
                         canStart = state.videoModeAvailability?.supports(
-                            state.videoResolution, state.videoFps, state.videoAspect) == true,
+                            state.effectiveVideoResolution(), state.effectiveVideoFps(), state.videoAspect) == true,
                         countingDown = state.selfTimerRemainingMs != null
                     )
                 } else {

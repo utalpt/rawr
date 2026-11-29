@@ -47,6 +47,7 @@ import com.rawr.camera.model.WhiteBalanceMode
 import com.rawr.camera.model.effectiveVideoFps
 import com.rawr.camera.settings.model.SelfTimer
 import com.rawr.camera.video.VideoResolutionMode
+import com.rawr.camera.video.effectiveVideoResolution
 
 @Composable
 internal fun CaptureTopBar(
@@ -70,7 +71,7 @@ internal fun CaptureTopBar(
                 // Rawr 17U fork: RAW video is always Open Gate: the button shows OPEN and does not cycle.
                 val rawCodec =
                     com.rawr.camera.video.VideoCodecSettings.codec == com.rawr.camera.video.VideoCodecSettings.Codec.Raw
-                val shownResolution = if (rawCodec) VideoResolutionMode.OPEN_GATE else state.videoResolution
+                val shownResolution = state.effectiveVideoResolution()
                 VideoTopBarChoice(
                     icon = shownResolution.topBarIcon(),
                     label = shownResolution.topBarLabel(),
@@ -78,7 +79,7 @@ internal fun CaptureTopBar(
                     description = if (rawCodec) "RAW video records Open Gate."
                     else "Video resolution ${state.videoResolution.label}. Tap to change.",
                     enabled = !videoLocked && !rawCodec && (state.videoModeAvailability
-                        ?.resolutions(state.videoFps, state.videoAspect)?.size ?: 0) > 1,
+                        ?.resolutions(state.effectiveVideoFps(), state.videoAspect)?.size ?: 0) > 1,
                     orientation = state.orientation,
                     rotateLabel = false,
                     onClick = {
@@ -97,7 +98,7 @@ internal fun CaptureTopBar(
                     testTag = CaptureTestTags.TOPBAR_VIDEO_FPS,
                     description = "Video frame rate ${state.effectiveVideoFps()} fps. Tap to change.",
                     enabled = !videoLocked && (state.videoModeAvailability
-                        ?.rates(state.videoResolution, state.videoAspect)?.size ?: 0) > 1,
+                        ?.rates(state.effectiveVideoResolution(), state.videoAspect)?.size ?: 0) > 1,
                     orientation = state.orientation,
                     onClick = {
                         haptics.selection()

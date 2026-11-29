@@ -42,7 +42,7 @@ internal class CaptureRecordingBackend(
             val raw = RawVideoRecorder(application, preview)
             return withContext(Dispatchers.IO) {
                 try {
-                    raw.start(selectedFps, deviceRotationDegrees, selectedMode.label,
+                    raw.start(selectedFps, deviceRotationDegrees, captureSnapshot.effectiveVideoResolution().label,
                         captureSnapshot.videoAspect.toString(), imageSettings.shutterSound)
                     raw
                 } catch (e: Exception) {

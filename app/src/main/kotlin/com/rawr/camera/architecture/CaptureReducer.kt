@@ -1,6 +1,7 @@
 package com.rawr.camera.architecture
 
 import com.rawr.camera.model.*
+import com.rawr.camera.video.effectiveVideoResolution
 
 /** Pure reducer for presentation-only capture-screen state. */
 object CaptureReducer {
@@ -104,7 +105,8 @@ object CaptureReducer {
         }
 
         CycleVideoResolution -> {
-            val choices = state.videoModeAvailability?.resolutions(state.videoFps, state.videoAspect).orEmpty()
+            val choices = state.videoModeAvailability
+                ?.resolutions(state.effectiveVideoFps(), state.videoAspect).orEmpty()
             val next = choices.getOrNull(choices.indexOf(state.videoResolution) + 1) ?: choices.firstOrNull()
             if (next == null) state else state.copy(videoResolution = next)
         }
@@ -118,7 +120,8 @@ object CaptureReducer {
         CycleVideoFps -> {
             // Rawr 17U fork: only the rates the lens runs (CameraCapabilities.videoFpsMax) and that this
             // RAW stream records (videoModeAvailability), from the one shown.
-            val available = state.videoModeAvailability?.rates(state.videoResolution, state.videoAspect)
+            val available = state.videoModeAvailability
+                ?.rates(state.effectiveVideoResolution(), state.videoAspect)
             val choices = if (available == null) state.videoFpsChoices()
                 else state.videoFpsChoices().filter { it in available }
             val next = choices.getOrNull(choices.indexOf(state.effectiveVideoFps()) + 1) ?: choices.firstOrNull()
