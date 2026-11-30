@@ -42,7 +42,7 @@ internal class CaptureRecordingBackend(
             val raw = RawVideoRecorder(application, preview)
             return withContext(Dispatchers.IO) {
                 try {
-                    raw.start(selectedFps, deviceRotationDegrees, selectedMode.label,
+                    raw.start(selectedFps, deviceRotationDegrees, captureSnapshot.effectiveVideoResolution().label,
                         captureSnapshot.videoAspect.toString(), imageSettings.shutterSound)
                     raw
                 } catch (e: Exception) {
@@ -62,9 +62,13 @@ internal class CaptureRecordingBackend(
                         preview.setManualSensitivity(
                             requireNotNull(options.iso))
                 }
-                val frameSize = selectedMode.resolve(
-                    JSONObject(preview.cameraControlSnapshot()), captureSnapshot.videoAspect,
-                    highFps = selectedFps > 30)
+                val active = JSONObject(preview.cameraControlSnapshot())
+                val rates = active.optJSONArray("recordingFpsChoices")
+                check(active.optString("lensId") == captureSnapshot.selectedLensId &&
+                    rates != null && (0 until rates.length()).any { rates.optInt(it) == selectedFps }) {
+                    "Selected frame rate is unavailable on the active RAW stream"
+                }
+                val frameSize = selectedMode.resolve(active, captureSnapshot.videoAspect, highFps = selectedFps > 30)
                 // Settings → Video Encoder; debug builds let scripted runs override via extras.
                 fun extra(name: String, value: Int) =
                     options.encoderOverrides[name] ?: value
