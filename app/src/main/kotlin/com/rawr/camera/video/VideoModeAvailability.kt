@@ -3,6 +3,7 @@ package com.rawr.camera.video
 import com.rawr.camera.architecture.VIDEO_FPS_CHOICES
 import com.rawr.camera.model.CaptureUiState
 import com.rawr.camera.model.effectiveVideoFps
+import com.rawr.camera.model.videoFpsChoices
 
 /**
  * Rawr 17U fork: the resolution a recording on this stream uses. RAW video records Open Gate whatever the resolution
@@ -11,6 +12,26 @@ import com.rawr.camera.model.effectiveVideoFps
 fun CaptureUiState.effectiveVideoResolution(
     raw: Boolean = VideoCodecSettings.codec == VideoCodecSettings.Codec.Raw
 ): VideoResolutionMode = if (raw) VideoResolutionMode.OPEN_GATE else videoResolution
+
+/**
+ * The rates the fps button walks: the ones this lens runs ([videoFpsChoices]) and this stream records, from the one
+ * shown. The button and [com.rawr.camera.architecture.CaptureReducer]'s CycleVideoFps ask this same question, so the
+ * button is only enabled when a tap can move it. A missing snapshot (videoModeAvailability null) leaves the lens rates.
+ */
+fun CaptureUiState.videoFpsCycleChoices(
+    raw: Boolean = VideoCodecSettings.codec == VideoCodecSettings.Codec.Raw
+): List<Int> {
+    val available = videoModeAvailability?.rates(effectiveVideoResolution(raw), videoAspect)
+    return if (available == null) videoFpsChoices() else videoFpsChoices().filter { it in available }
+}
+
+/**
+ * The modes the resolution button walks at the rate a recording gets, so the button matches CycleVideoResolution. A
+ * missing snapshot leaves the full cycle, which is what the button did before availability was known.
+ */
+fun CaptureUiState.videoResolutionCycleChoices(): List<VideoResolutionMode> =
+    videoModeAvailability?.resolutions(effectiveVideoFps(), videoAspect).orEmpty()
+        .ifEmpty { if (videoModeAvailability == null) VideoResolutionMode.entries else emptyList() }
 
 /** Capabilities of the current RAW stream, not of the encoder in isolation. */
 data class VideoModeAvailability(val geometry: VideoGeometry, val fixedRates: Set<Int>) {

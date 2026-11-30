@@ -48,6 +48,8 @@ import com.rawr.camera.model.effectiveVideoFps
 import com.rawr.camera.settings.model.SelfTimer
 import com.rawr.camera.video.VideoResolutionMode
 import com.rawr.camera.video.effectiveVideoResolution
+import com.rawr.camera.video.videoFpsCycleChoices
+import com.rawr.camera.video.videoResolutionCycleChoices
 
 @Composable
 internal fun CaptureTopBar(
@@ -72,14 +74,18 @@ internal fun CaptureTopBar(
                 val rawCodec =
                     com.rawr.camera.video.VideoCodecSettings.codec == com.rawr.camera.video.VideoCodecSettings.Codec.Raw
                 val shownResolution = state.effectiveVideoResolution()
+                val resolutionChoices = state.videoResolutionCycleChoices()
+                val canCycleResolution = !videoLocked && !rawCodec && resolutionChoices.size > 1
                 VideoTopBarChoice(
                     icon = shownResolution.topBarIcon(),
                     label = shownResolution.topBarLabel(),
                     testTag = CaptureTestTags.TOPBAR_VIDEO_RESOLUTION,
-                    description = if (rawCodec) "RAW video records Open Gate."
-                    else "Video resolution ${state.videoResolution.label}. Tap to change.",
-                    enabled = !videoLocked && !rawCodec && (state.videoModeAvailability
-                        ?.resolutions(state.effectiveVideoFps(), state.videoAspect)?.size ?: 0) > 1,
+                    description = when {
+                        rawCodec -> "RAW video records Open Gate."
+                        canCycleResolution -> "Video resolution ${state.videoResolution.label}. Tap to change."
+                        else -> "Video resolution ${state.videoResolution.label}. This mode records no other one."
+                    },
+                    enabled = canCycleResolution,
                     orientation = state.orientation,
                     rotateLabel = false,
                     onClick = {
@@ -92,13 +98,17 @@ internal fun CaptureTopBar(
                 VideoAspectTopBarChoice(state = state, dispatch = dispatch, enabled = !videoLocked)
             }
             TopBarSlot {
+                val fpsChoices = state.videoFpsCycleChoices()
+                val canCycleFps = !videoLocked && fpsChoices.size > 1
                 VideoTopBarChoice(
                     icon = Icons.Outlined.SlowMotionVideo,
                     label = "${state.effectiveVideoFps()}",
                     testTag = CaptureTestTags.TOPBAR_VIDEO_FPS,
-                    description = "Video frame rate ${state.effectiveVideoFps()} fps. Tap to change.",
-                    enabled = !videoLocked && (state.videoModeAvailability
-                        ?.rates(state.effectiveVideoResolution(), state.videoAspect)?.size ?: 0) > 1,
+                    description = when {
+                        canCycleFps -> "Video frame rate ${state.effectiveVideoFps()} fps. Tap to change."
+                        else -> "Video frame rate ${state.effectiveVideoFps()} fps. This lens records no other one."
+                    },
+                    enabled = canCycleFps,
                     orientation = state.orientation,
                     onClick = {
                         haptics.selection()

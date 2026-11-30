@@ -3,6 +3,7 @@ package com.rawr.camera.video
 import com.rawr.camera.fixtures.CaptureFixtures
 import com.rawr.camera.model.CaptureUiState
 import com.rawr.camera.model.effectiveVideoFps
+import com.rawr.camera.model.videoFpsChoices
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -58,5 +59,47 @@ class VideoModeAvailabilityTest {
         val reconciled = availability.reconcile(state(), raw = false)
         assertEquals(VideoResolutionMode.HD1080, reconciled.videoResolution)
         assertEquals(60, reconciled.videoFps)
+    }
+
+    @Test
+    fun fpsButtonWalksWhatTheRecordKeyAsks() {
+        // A stream that records only 24 fps at Open Gate, with a lens that also runs 30: one choice, so the button
+        // stays disabled and CycleVideoFps has nowhere to move.
+        val availability = VideoModeAvailability(small().geometry, fixedRates = setOf(24))
+        val state = state().copy(videoModeAvailability = availability, videoFps = 30)
+        assertEquals(listOf(24), state.videoFpsCycleChoices(raw = true))
+    }
+
+    @Test
+    fun fpsTapLandsOnAChoiceTheButtonOffers() {
+        // Two rates the stream records: the button is enabled and the tap lands inside what it offers.
+        val availability = VideoModeAvailability(small().geometry, fixedRates = setOf(24, 30))
+        val state = state().copy(
+            videoModeAvailability = availability, videoResolution = VideoResolutionMode.HD1080, videoFps = 60
+        )
+        val choices = state.videoFpsCycleChoices(raw = false)
+        assertTrue(choices.size > 1)
+        assertFalse(choices.contains(60))
+        val afterTap = com.rawr.camera.architecture.CaptureReducer.reduce(
+            state, com.rawr.camera.architecture.CycleVideoFps
+        )
+        assertTrue(afterTap.videoFps in choices)
+    }
+
+    @Test
+    fun fpsButtonKeepsTheLensRatesUntilASnapshotArrives() {
+        val state = state().copy(videoModeAvailability = null)
+        assertEquals(state.videoFpsChoices(), state.videoFpsCycleChoices(raw = true))
+        assertEquals(VideoResolutionMode.entries, state.videoResolutionCycleChoices())
+    }
+
+    @Test
+    fun resolutionButtonWalksWhatTheCycleAsks() {
+        val state = state().copy(videoModeAvailability = small(), videoFps = 30)
+        // 4K does not fit this image area at 30 fps; Open Gate and 1080p do.
+        assertEquals(
+            listOf(VideoResolutionMode.HD1080, VideoResolutionMode.OPEN_GATE),
+            state.videoResolutionCycleChoices()
+        )
     }
 }
