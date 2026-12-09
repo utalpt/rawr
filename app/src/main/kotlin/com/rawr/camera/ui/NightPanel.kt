@@ -1,5 +1,7 @@
 package com.rawr.camera.ui
 
+import com.rawr.camera.i18n.tr
+
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
