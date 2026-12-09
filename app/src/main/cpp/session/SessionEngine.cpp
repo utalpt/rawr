@@ -1178,7 +1178,7 @@ uint32_t SessionEngine::prepareFullSizeBurst(uint32_t maxFrames) {
                                              context->rawPreviewCfa, quality,
                                              0.25f * (black[0] + black[1] + black[2] + black[3]),
                                              gainField ? &*gainField : nullptr, disparity,
-                                             disparity && quality == imaging::CfaRemosaicQuality::Detail);
+                                             capture::photoThinStage(*context));
                 } catch (const std::exception& e) {
                     error = e.what();
                 }
