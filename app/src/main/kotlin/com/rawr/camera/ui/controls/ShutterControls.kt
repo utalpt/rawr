@@ -81,6 +81,8 @@ internal fun MultiframeToggle(
         icon = null,
         label = when (state.multiframeAlgorithm) {
             com.rawr.camera.settings.model.MultiframeMergeAlgorithm.HdrPlusQuality -> "HDR+ Q"
+            // Rawr 17U fork: Steve's HDR+ Bracketed (not in Ed's list).
+            com.rawr.camera.settings.model.MultiframeMergeAlgorithm.HdrPlusBracketed -> "HDR+ B"
             com.rawr.camera.settings.model.MultiframeMergeAlgorithm.Rexture -> "REXTURE"
         },
         active = state.experimentalMultiframeEnabled,
