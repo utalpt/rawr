@@ -99,7 +99,7 @@ internal fun DockEditable(
                     .semantics { contentDescription = if (hidden) "Show $id" else "Hide $id" },
                 contentAlignment = Alignment.Center
             ) {
-                Text(if (hidden) "+" else "−", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                Text(tr(if (hidden) "+" else "−"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     lineHeight = 12.sp)
             }
         }

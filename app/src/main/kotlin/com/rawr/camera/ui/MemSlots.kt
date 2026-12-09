@@ -333,9 +333,9 @@ internal fun MemTrayView(
             .padding(6.dp)
     ) {
         Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, bottom = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("MEM", color = DockLayout.Label, fontFamily = CaptureMono, fontWeight = FontWeight.SemiBold,
+            Text(tr("MEM"), color = DockLayout.Label, fontFamily = CaptureMono, fontWeight = FontWeight.SemiBold,
                 fontSize = 8.5.sp, letterSpacing = .8.sp, maxLines = 1)
-            Text("TAP APPLIES · HOLD SAVES", color = DockLayout.Label, fontFamily = CaptureMono, fontSize = 8.sp,
+            Text(tr("TAP APPLIES · HOLD SAVES"), color = DockLayout.Label, fontFamily = CaptureMono, fontSize = 8.sp,
                 letterSpacing = .5.sp, maxLines = 1)
         }
         Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -390,20 +390,20 @@ internal fun MemTrayView(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val numberColor = if (current) DockLayout.AccentText else DockLayout.Idle
-                Text((i + 1).toString() + (slot?.name?.takeIf { it.isNotBlank() }?.let { " $it" } ?: ""),
+                Text(tr((i + 1).toString() + (slot?.name?.takeIf { it.isNotBlank() }?.let { " $it" } ?: "")),
                     color = numberColor, fontFamily = CaptureMono, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
                     maxLines = 1, softWrap = false, modifier = Modifier.width(if (slot?.name.isNullOrBlank()) 22.dp else 92.dp))
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
                     if (slot == null) {
-                        Text("EMPTY", color = Color(0xFF666666), fontFamily = CaptureMono, fontWeight = FontWeight.SemiBold,
+                        Text(tr("EMPTY"), color = Color(0xFF666666), fontFamily = CaptureMono, fontWeight = FontWeight.SemiBold,
                             fontSize = 11.sp, maxLines = 1)
-                        Text("HOLD TO SAVE", color = DockLayout.Label, fontFamily = CaptureMono, fontSize = 9.sp, maxLines = 1)
+                        Text(tr("HOLD TO SAVE"), color = DockLayout.Label, fontFamily = CaptureMono, fontSize = 9.sp, maxLines = 1)
                     } else {
-                        Text(slot.exposureLine, color = if (current) DockLayout.AccentText else DockLayout.Idle,
+                        Text(tr(slot.exposureLine), color = if (current) DockLayout.AccentText else DockLayout.Idle,
                             fontFamily = CaptureMono, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, maxLines = 1,
                             overflow = TextOverflow.Ellipsis)
-                        Text(slot.restLine, color = DockLayout.Label, fontFamily = CaptureMono, fontSize = 9.sp, maxLines = 1,
+                        Text(tr(slot.restLine), color = DockLayout.Label, fontFamily = CaptureMono, fontSize = 9.sp, maxLines = 1,
                             overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -414,22 +414,22 @@ internal fun MemTrayView(
     menuFor?.let { i ->
         AlertDialog(
             onDismissRequest = { menuFor = null },
-            title = { Text("MEM ${i + 1}" + (MemSlots.slots[i]?.name?.takeIf { it.isNotBlank() }?.let { " $it" } ?: "")) },
+            title = { Text(tr("MEM ${i + 1}" + (MemSlots.slots[i]?.name?.takeIf { it.isNotBlank() }?.let { " $it" } ?: ""))) },
             text = {
                 Column {
                     TextButton(onClick = {
                         MemSlots.save(context, i, latest.value, profiles)
                         MemSlots.slots[i]?.let { help?.show("MEM ${i + 1} saved: " + summary(it)) }
                         menuFor = null
-                    }) { Text("Save here") }
-                    TextButton(onClick = { renameFor = i; menuFor = null }) { Text("Rename") }
+                    }) { Text(tr("Save here")) }
+                    TextButton(onClick = { renameFor = i; menuFor = null }) { Text(tr("Rename")) }
                     TextButton(onClick = { MemSlots.delete(context, i); menuFor = null }) {
-                        Text("Delete", color = Color(0xFFFF7A5C))
+                        Text(tr("Delete"), color = Color(0xFFFF7A5C))
                     }
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { menuFor = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { menuFor = null }) { Text(tr("Cancel")) } }
         )
     }
 
@@ -437,19 +437,19 @@ internal fun MemTrayView(
         var text by remember(i) { mutableStateOf(MemSlots.slots[i]?.name.orEmpty()) }
         AlertDialog(
             onDismissRequest = { renameFor = null },
-            title = { Text("Name MEM ${i + 1}") },
+            title = { Text(tr("Name MEM ${i + 1}")) },
             text = {
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it.take(MemSlots.NAME_MAX) },
                     singleLine = true,
-                    placeholder = { Text("Up to ${MemSlots.NAME_MAX} letters") },
+                    placeholder = { Text(tr("Up to ${MemSlots.NAME_MAX} letters")) },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
                     modifier = Modifier.testTag("mem_rename_field")
                 )
             },
-            confirmButton = { TextButton(onClick = { MemSlots.rename(context, i, text); renameFor = null }) { Text("Save") } },
-            dismissButton = { TextButton(onClick = { renameFor = null }) { Text("Cancel") } }
+            confirmButton = { TextButton(onClick = { MemSlots.rename(context, i, text); renameFor = null }) { Text(tr("Save")) } },
+            dismissButton = { TextButton(onClick = { renameFor = null }) { Text(tr("Cancel")) } }
         )
     }
 }
@@ -463,9 +463,9 @@ private fun MemAction(title: String, detail: String, tag: String, modifier: Modi
             .captureCombinedClickable(shape = RoundedCornerShape(8.dp), onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 6.dp)
     ) {
-        Text(title, color = DockLayout.Idle, fontFamily = CaptureMono, fontWeight = FontWeight.SemiBold, fontSize = 11.sp,
+        Text(tr(title), color = DockLayout.Idle, fontFamily = CaptureMono, fontWeight = FontWeight.SemiBold, fontSize = 11.sp,
             maxLines = 1)
-        Text(detail, color = DockLayout.Label, fontFamily = CaptureMono, fontSize = 9.sp, maxLines = 1,
+        Text(tr(detail), color = DockLayout.Label, fontFamily = CaptureMono, fontSize = 9.sp, maxLines = 1,
             overflow = TextOverflow.Ellipsis)
     }
 }

@@ -163,13 +163,13 @@ private fun NightChip(
         contentAlignment = Alignment.Center
     ) {
         if (DockLayout.on) Column(Modifier.uprightInLandscape(o).dockDot(active), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(label, color = DockLayout.Label, fontFamily = CaptureMono, fontWeight = FontWeight.SemiBold,
+            Text(tr(label), color = DockLayout.Label, fontFamily = CaptureMono, fontWeight = FontWeight.SemiBold,
                 fontSize = 7.5.sp, maxLines = 1, softWrap = false)
-            Text(value, color = valueColor ?: if (active) DockLayout.AccentText else DockLayout.Idle, fontFamily = CaptureMono,
+            Text(tr(value), color = valueColor ?: if (active) DockLayout.AccentText else DockLayout.Idle, fontFamily = CaptureMono,
                 fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1, softWrap = false)
         } else Column(Modifier.uprightInLandscape(o), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                value,
+                tr(value),
                 color = valueColor ?: if (active) CaptureColors.AccentSoft else Color.White.copy(alpha = .95f),
                 fontFamily = CaptureMono,
                 fontWeight = FontWeight.Bold,
@@ -178,7 +178,7 @@ private fun NightChip(
                 style = ViewfinderTextStyle
             )
             Text(
-                label,
+                tr(label),
                 color = Color.White.copy(alpha = .6f),
                 fontFamily = CaptureMono,
                 fontWeight = FontWeight.SemiBold,

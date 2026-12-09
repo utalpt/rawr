@@ -181,7 +181,7 @@ internal fun CaptureTopBar(
                     contentPadding = PaddingValues(0.dp)
                 ) {
                     if (DockLayout.on) DockFace("LOG", if (state.videoLogEnabled) "ON" else "OFF", state.videoLogEnabled, !videoLocked, o)
-                    else Text("LOG", fontFamily = CaptureMono, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                    else Text(tr("LOG"), fontFamily = CaptureMono, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                         color = if (state.videoLogEnabled) CaptureColors.Accent else CaptureColors.Muted,
                         modifier = Modifier.uprightInLandscape(o))
                 }
@@ -261,11 +261,11 @@ internal fun CaptureTopBar(
                         },
                         false, !dngOnly, o
                     ) else Text(
-                        when (format) {
+                        tr(when (format) {
                             com.rawr.camera.model.CaptureOutputFormat.Dng -> "DNG"
                             com.rawr.camera.model.CaptureOutputFormat.DngAndJpeg -> "DNG +\nJPEG"
                             com.rawr.camera.model.CaptureOutputFormat.Jpeg -> "JPEG"
-                        },
+                        }),
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         lineHeight = 13.sp,
                         color = CaptureColors.Accent,
@@ -578,12 +578,12 @@ private fun AspectTopBarChoice(
                                 columnGroups.forEach { group ->
                                     val items = options.filter { it.group == group }
                                     if (items.isEmpty()) return@forEach
-                                    Text(group, color = CaptureColors.Muted, fontSize = 10.sp,
+                                    Text(tr(group), color = CaptureColors.Muted, fontSize = 10.sp,
                                         modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 4.dp))
                                     items.forEach { option ->
                                         val selected = option.id == aspect.id
                                         Text(
-                                            option.label,
+                                            tr(option.label),
                                             color = if (selected) CaptureColors.Accent else androidx.compose.ui.graphics.Color.White,
                                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                                             fontSize = 12.sp,
@@ -610,7 +610,7 @@ private fun AspectTopBarChoice(
                 val items = options.filter { it.group == group }
                 if (items.isEmpty()) return@forEach
                 Text(
-                    group,
+                    tr(group),
                     color = CaptureColors.Muted,
                     fontSize = 11.sp,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
@@ -620,7 +620,7 @@ private fun AspectTopBarChoice(
                     DropdownMenuItem(
                         text = {
                             Text(
-                                option.label,
+                                tr(option.label),
                                 color = if (selected) CaptureColors.Accent else androidx.compose.ui.graphics.Color.Unspecified,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
                             )
@@ -670,7 +670,7 @@ private fun VideoTopBarChoice(
                 modifier = Modifier.size(20.dp)
             )
             Text(
-                label,
+                tr(label),
                 color = if (enabled) CaptureColors.Accent else CaptureColors.Muted,
                 fontFamily = CaptureMono,
                 fontSize = 8.sp,
@@ -727,7 +727,7 @@ private fun SelfTimerTopBarChoice(
                 modifier = Modifier.size(20.dp)
             )
             Text(
-                label,
+                tr(label),
                 color = if (armed) CaptureColors.Accent else CaptureColors.Muted,
                 fontFamily = CaptureMono,
                 fontSize = 8.sp,
@@ -782,7 +782,7 @@ private fun TopBarGlyph(
         Column(Modifier.uprightInLandscape(orientation), horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
         Text(
-            label,
+            tr(label),
             color = androidx.compose.material3.LocalContentColor.current,
             fontFamily = CaptureMono,
             fontSize = 8.sp,
@@ -840,7 +840,7 @@ private fun VideoFormatChoice(
     ) {
         if (DockLayout.on) DockFace("CODEC", format.label,
             format != com.rawr.camera.video.VideoCodecSettings.Format.Hevc, !videoLocked, o)
-        else Text(format.label, fontFamily = CaptureMono, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+        else Text(tr(format.label), fontFamily = CaptureMono, fontSize = 11.sp, fontWeight = FontWeight.Bold,
             color = when {
                 videoLocked -> CaptureColors.Muted
                 format == com.rawr.camera.video.VideoCodecSettings.Format.Hevc -> CaptureColors.Muted
@@ -870,7 +870,7 @@ private fun VideoFormatChoice(
                         formats.forEach { option ->
                             val selected = option == format
                             Text(
-                                option.label,
+                                tr(option.label),
                                 color = if (selected) CaptureColors.Accent else androidx.compose.ui.graphics.Color.White,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                                 fontSize = 12.sp,
@@ -891,7 +891,7 @@ private fun VideoFormatChoice(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            option.label,
+                            tr(option.label),
                             color = if (selected) CaptureColors.Accent else androidx.compose.ui.graphics.Color.Unspecified,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
                         )
@@ -971,7 +971,7 @@ private fun DockFace(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            label,
+            tr(label),
             color = if (active) androidx.compose.ui.graphics.Color(0xFFC9CCD1) else DockLayout.Label,
             fontFamily = CaptureMono,
             fontSize = 7.5.sp,
@@ -983,7 +983,7 @@ private fun DockFace(
         )
         Text(
             // Turned (landscape) the text runs along the cell's height: two words go on two lines, long ones get smaller.
-            if (turned) value.replace(' ', '\n') else value,
+            if (turned) tr(value).replace(' ', '\n') else tr(value),
             color = when {
                 !enabled -> androidx.compose.ui.graphics.Color(0xFF5A5C61)
                 active -> DockLayout.AccentText

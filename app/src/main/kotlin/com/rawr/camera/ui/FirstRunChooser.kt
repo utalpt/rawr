@@ -76,24 +76,24 @@ internal fun FirstRunChooser() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text("CHOOSE YOUR CAPTURE SCREEN", color = Color(0xFFA6A6A6), fontSize = 10.sp, letterSpacing = 1.2.sp)
+            Text(tr("CHOOSE YOUR CAPTURE SCREEN"), color = Color(0xFFA6A6A6), fontSize = 10.sp, letterSpacing = 1.2.sp)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 Text("‹", color = Color.White, fontSize = 26.sp, modifier = Modifier.clickable { step(-1) }.padding(horizontal = 8.dp))
-                Text(DockLayout.styleName, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Medium)
+                Text(tr(DockLayout.styleName), color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Medium)
                 Text("›", color = Color.White, fontSize = 26.sp, modifier = Modifier.clickable { step(1) }.padding(horizontal = 8.dp))
             }
             Text(
-                when (DockLayout.style) {
+                tr(when (DockLayout.style) {
                     0 -> "Options above the picture, values and lenses below, Fn for the rest."
                     1 -> "More picture, less around it: the values in one slim line, the options in a drawer (tap the handle above the picture)."
                     2 -> "Rawr's screen before these: values by the shutter, sliders on the picture."
                     else -> "Ed's own Rawr screen: controls you place yourself (hold the buttons by the shutter)."
-                },
+                }),
                 color = Color(0xFFCFCFCF), fontSize = 12.sp, lineHeight = 16.sp, textAlign = TextAlign.Center
             )
-            Text("Try it: the buttons work. Swipe here for the others.", color = Color(0xFF8E8E8E), fontSize = 11.sp,
+            Text(tr("Try it: the buttons work. Swipe here for the others."), color = Color(0xFF8E8E8E), fontSize = 11.sp,
                 textAlign = TextAlign.Center)
-            if (DockLayout.on) Text("Arrange its buttons any time: Fn > EDIT.", color = Color(0xFF8E8E8E), fontSize = 11.sp,
+            if (DockLayout.on) Text(tr("Arrange its buttons any time: Fn > EDIT."), color = Color(0xFF8E8E8E), fontSize = 11.sp,
                 textAlign = TextAlign.Center)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(0, 1, 2, 3).forEach { page ->
@@ -115,7 +115,7 @@ internal fun FirstRunChooser() {
                     )
                 }
             }
-            Text(CapturePalette.preset.label, color = Color(0xFFA6A6A6), fontSize = 11.sp, letterSpacing = 1.sp)
+            Text(tr(CapturePalette.preset.label), color = Color(0xFFA6A6A6), fontSize = 11.sp, letterSpacing = 1.sp)
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -127,9 +127,9 @@ internal fun FirstRunChooser() {
                     .padding(vertical = 10.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text("Use this", color = DockLayout.OnAccent, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text(tr("Use this"), color = DockLayout.OnAccent, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             }
-            Text("Change it any time in Settings > Display & Control > Layout", color = Color(0xFF8E8E8E),
+            Text(tr("Change it any time in Settings > Display & Control > Layout"), color = Color(0xFF8E8E8E),
                 fontSize = 10.sp, textAlign = TextAlign.Center)
         }
     }
@@ -204,7 +204,7 @@ private fun EditHintCard() {
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text("ARRANGE THE SCREEN", color = Color(0xFFA6A6A6), fontSize = 10.sp, letterSpacing = 1.2.sp)
+            Text(tr("ARRANGE THE SCREEN"), color = Color(0xFFA6A6A6), fontSize = 10.sp, letterSpacing = 1.2.sp)
             listOf(
                 "Tap a key" to "move it between the row above the picture and Fn",
                 "Hold and drag" to "change its place in its row",
@@ -213,9 +213,9 @@ private fun EditHintCard() {
                 "DONE" to "finish; Photo, Video and NIGHT each keep their own"
             ).forEach { (what, does) ->
                 Row {
-                    Text(what, color = DockLayout.AccentText, fontSize = 12.sp, fontWeight = FontWeight.Medium,
+                    Text(tr(what), color = DockLayout.AccentText, fontSize = 12.sp, fontWeight = FontWeight.Medium,
                         modifier = Modifier.widthIn(min = 92.dp))
-                    Text(does, color = Color(0xFFDADADA), fontSize = 12.sp, lineHeight = 15.sp)
+                    Text(tr(does), color = Color(0xFFDADADA), fontSize = 12.sp, lineHeight = 15.sp)
                 }
             }
         }
