@@ -2159,5 +2159,15 @@
  "Rawr 17U on GitHub": "GitHub'da Rawr 17U",
  "Lens variants": "Lens varyantları",
  "Half photo output needs a Bayer photo CFA": "Yarım fotoğraf çıktısı fotoğrafta Bayer CFA gerektirir",
- "3 lenses": "3 lens"
+ "3 lenses": "3 lens",
+ "Rawr, the camera app this fork is built on": "Rawr, bu fork'un üzerine kurulduğu kamera uygulaması",
+ "HDR+ Bracketed (reworked), Dynamic Range Local, shutter sound rule, Voice Shutter, Watch Remote": "HDR+ Bracketed (yeniden yapıldı), Dynamic Range Local, deklanşör sesi kuralı, Voice Shutter, Watch Remote",
+ "Grip USB reading, gyro stabilisation and other parts from Rawr X14U": "Grip USB okuma, jiroskop sabitleme ve Rawr X14U'dan diğer parçalar",
+ "Xiaomi 15 support, Gyroflow gyro log": "Xiaomi 15 desteği, Gyroflow için jiroskop kaydı",
+ "LOFIC (specification and root module), the tele's optical zoom keys": "LOFIC (tanım ve root modülü), telenin optik zoom anahtarları",
+ "23mm DCG4 lens profile for the 15 Ultra": "15 Ultra için 23mm DCG4 lens profili",
+ "Lens profile values for the 50 MP modes": "50 MP modları için lens profili değerleri",
+ "Turkish": "Türkçe",
+ "Bengali": "Bengalce",
+ "Russian (polished)": "Rusça (düzeltildi)"
 }

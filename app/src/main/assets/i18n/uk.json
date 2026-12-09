@@ -1780,5 +1780,15 @@
  "Rawr 17U on GitHub": "Rawr 17U на GitHub",
  "Lens variants": "Варіанти об'єктива",
  "Half photo output needs a Bayer photo CFA": "Половинному виходу фото потрібен Bayer CFA у фото",
- "3 lenses": "3 об'єктиви"
+ "3 lenses": "3 об'єктиви",
+ "Rawr, the camera app this fork is built on": "Rawr — застосунок камери, на якому побудовано цей форк",
+ "HDR+ Bracketed (reworked), Dynamic Range Local, shutter sound rule, Voice Shutter, Watch Remote": "HDR+ Bracketed (перероблено), Dynamic Range Local, правило звуку затвора, Voice Shutter, Watch Remote",
+ "Grip USB reading, gyro stabilisation and other parts from Rawr X14U": "Читання Grip через USB, гіростабілізація та інші частини з Rawr X14U",
+ "Xiaomi 15 support, Gyroflow gyro log": "Підтримка Xiaomi 15, гіро-лог для Gyroflow",
+ "LOFIC (specification and root module), the tele's optical zoom keys": "LOFIC (специфікація та root-модуль), ключі оптичного зуму телевика",
+ "23mm DCG4 lens profile for the 15 Ultra": "Профіль об'єктива 23mm DCG4 для 15 Ultra",
+ "Lens profile values for the 50 MP modes": "Значення профілів об'єктивів для режимів 50 МП",
+ "Turkish": "Турецька",
+ "Bengali": "Бенгальська",
+ "Russian (polished)": "Російська (вичитана)"
 }
