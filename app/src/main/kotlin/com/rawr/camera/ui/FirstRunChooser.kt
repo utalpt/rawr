@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -216,7 +217,9 @@ private fun EditHintCard() {
             ).forEach { (what, does) ->
                 Row {
                     Text(tr(what), color = DockLayout.AccentText, fontSize = 12.sp, fontWeight = FontWeight.Medium,
-                        modifier = Modifier.widthIn(min = 92.dp))
+                        // A fixed column with room after it: longer words (Portuguese "Toque numa tecla") wrap instead of
+                        // running into the text beside them.
+                        modifier = Modifier.width(112.dp).padding(end = 8.dp))
                     Text(tr(does), color = Color(0xFFDADADA), fontSize = 12.sp, lineHeight = 15.sp)
                 }
             }
