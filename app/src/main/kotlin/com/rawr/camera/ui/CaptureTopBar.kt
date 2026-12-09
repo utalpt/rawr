@@ -328,6 +328,31 @@ internal fun CaptureTopBar(
                     MemSlots.toggle()
                 }
             }
+            // Rawr 17U fork: the DCP key (DockDcp): the lens's profile; a tap lists the profiles in the tray, a long press
+            // opens Settings > Lens, where they are added.
+            if (dockSplit) cell("dcp") {
+                val dcp = DockDcp.current
+                val profiles = dcp?.profiles.orEmpty()
+                val selected = profiles.firstOrNull { it.file == dcp?.selectedFile }
+                DockToggleCell("DCP", if (profiles.isEmpty()) "—" else DockDcp.shortName(selected?.name), selected != null, o,
+                    onLongClick = {
+                        dockContext.startActivity(com.rawr.camera.settings.SettingsActivity.openIntent(
+                            dockContext, com.rawr.camera.settings.model.SettingsSection.Lens))
+                    }
+                ) {
+                    if (dcp == null || profiles.isEmpty()) {
+                        memHelp?.show("DCP: no profiles for this lens (Settings > Lens)")
+                    } else {
+                        DockTray.toggle(DockTray.Spec("dcp_${dcp.lensId}", "DCP PROFILE",
+                            listOf(DockTray.Item("DEFAULT", "CAMERA", dcp.selectedFile == null, "dock_dcp_default") {
+                                DockDcp.select(null)
+                            }) + profiles.map { profile ->
+                                DockTray.Item(DockDcp.shortName(profile.name), DockDcp.restOfName(profile.name),
+                                    profile.file == dcp.selectedFile, "dock_dcp_${profile.file}") { DockDcp.select(profile.file) }
+                            }))
+                    }
+                }
+            }
             // Rawr 17U fork: the S/I priority switch, when Settings > Photo > Capture > S/I Toggle puts it here.
             if (PriorityToggleState.style == com.rawr.camera.model.PriorityToggleStyle.TOP_BAR && state.priorityToggleAvailable()) {
                 cell("si") { PriorityToggleTopBarButton(if (turned) state.copy(orientation = o) else state, dispatch) }

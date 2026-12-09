@@ -48,7 +48,8 @@ internal fun DisplayControlsSettings(state: SettingsUiState, dispatch: SettingsD
             SettingsSwitchRow(
                 title = "DCP Quick Select",
                 checked = state.values.showDcpQuickSelect,
-                supportingText = "Show the DCP profile shortcut beside the lens selector on the capture screen.",
+                supportingText = "Classic: the DCP profile shortcut beside the lens selector. Studio and Minimal have a DCP " +
+                    "key in the Fn row instead (Fn > EDIT moves or hides it); Original places a DCP element.",
                 testTag = SettingsTestTags.row("DisplayControls", "dcp_quick_select")
             ) { dispatch.invoke(SetShowDcpQuickSelect(it)) }
             SettingDivider()

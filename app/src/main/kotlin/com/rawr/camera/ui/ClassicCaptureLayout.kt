@@ -73,6 +73,11 @@ internal fun ClassicCaptureLayout(
     val videoLocked = videoControls.busy || videoControls.recording
     val isVideo = state.captureMode == CaptureMode.Video
     androidx.compose.runtime.SideEffect { MemSlots.profiles = renderProfiles; MemSlots.selectProfile = onSelectRenderProfile }
+    // Studio and Minimal: the lens's DCP profiles for the DCP key of the Fn row (DockDcp), in place of the shortcut.
+    androidx.compose.runtime.SideEffect {
+        DockDcp.current = quick.dcps.firstOrNull { it.lensId == state.selectedLensId }
+        DockDcp.select = { file -> onQuickEvent(CaptureQuickEvent.SelectDcp(state.selectedLensId, file)) }
+    }
     val compactControls = isVideo || DockLayout.effectiveLayout(state.captureLayout) == CaptureControlLayout.Compact
     // 16:9 viewfinders run past the photo frame and behind the shutter
     // cluster; Open Gate is exactly the photo box, so nothing bleeds.
@@ -417,7 +422,7 @@ internal fun ClassicCaptureLayout(
                                     onOpenFilmSimSettings = onOpenFilmSimSettings,
                                     onOpenMultiframeSettings = onOpenMultiframeSettings,
                                     onOpenLensSettings = onOpenLensSettings,
-                                    dcp = quick.dcps.takeIf { quick.showDcpQuickSelect }?.firstOrNull { it.lensId == state.selectedLensId },
+                                    dcp = quick.dcps.takeIf { quick.showDcpQuickSelect && !DockLayout.on }?.firstOrNull { it.lensId == state.selectedLensId },
                                     onSelectDcp = { file -> onQuickEvent(CaptureQuickEvent.SelectDcp(state.selectedLensId, file)) },
                                     videoControls = videoControls,
                                     onToggleVideoRecording = onToggleVideoRecording,
@@ -462,7 +467,7 @@ internal fun ClassicCaptureLayout(
                             onOpenFilmSimSettings = onOpenFilmSimSettings,
                             onOpenMultiframeSettings = onOpenMultiframeSettings,
                             onOpenLensSettings = onOpenLensSettings,
-                            dcp = quick.dcps.takeIf { quick.showDcpQuickSelect }?.firstOrNull { it.lensId == state.selectedLensId },
+                            dcp = quick.dcps.takeIf { quick.showDcpQuickSelect && !DockLayout.on }?.firstOrNull { it.lensId == state.selectedLensId },
                             onSelectDcp = { file -> onQuickEvent(CaptureQuickEvent.SelectDcp(state.selectedLensId, file)) },
                             videoControls = videoControls,
                             onToggleVideoRecording = onToggleVideoRecording,

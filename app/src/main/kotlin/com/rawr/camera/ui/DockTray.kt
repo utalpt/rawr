@@ -108,3 +108,20 @@ internal fun DockTrayView(modifier: Modifier = Modifier) {
         }
     }
 }
+
+/**
+ * Rawr 17U fork, Studio and Minimal: the DCP key in the Fn row (Paulo, Dec 9). The "DCP · profile" shortcut beside the
+ * lenses cut the front camera's key there; the key shows the lens's profile and a tap lists its profiles in the tray.
+ * The capture layout keeps [current] on the lens in use and [select] on the quick event (ClassicCaptureLayout).
+ */
+internal object DockDcp {
+    var current by mutableStateOf<com.rawr.camera.model.DcpQuickState?>(null)
+    var select: (String?) -> Unit = {}
+
+    /** The key's value: the profile's first word, at most 8 letters ("DEFAULT" for the camera's own). */
+    fun shortName(name: String?): String =
+        name?.trim()?.substringBefore(' ')?.uppercase()?.take(8)?.ifEmpty { null } ?: "DEFAULT"
+
+    /** Under it in the tray: the rest of the name, at most 9 letters. */
+    fun restOfName(name: String): String = name.trim().substringAfter(' ', "").uppercase().take(9)
+}
