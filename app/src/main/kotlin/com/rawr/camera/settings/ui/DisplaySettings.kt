@@ -256,7 +256,7 @@ internal fun DisplayControlsSettings(state: SettingsUiState, dispatch: SettingsD
             // the previous one's buttons, and the colours both use.
             SettingsRow(
                 "Layout",
-                "Studio, Minimal or Original capture screen, its buttons and the colours",
+                "Studio, Minimal, Classic or Original capture screen, its buttons and the colours",
                 testTag = SettingsTestTags.row("DisplayControls", "control_style"),
                 onClick = {
                     dispatch.invoke(OpenSection(SettingsSection.ControlStyle))
@@ -450,7 +450,7 @@ private fun ThemeGroups() {
     val haptics = LocalSettingsHaptics.current
         SettingsGroup(
             title = "Colours",
-            description = "Both layouts. EMBER is the default; the others change the accent (the new layout's marks, dots and Fn). Editing any colour below makes it CUSTOM."
+            description = "Studio, Minimal and Classic. EMBER is the default; the others change the accent (the marks, dots and Fn). Editing any colour below makes it CUSTOM."
         ) {
             com.rawr.camera.ui.ThemePreset.entries.forEachIndexed { index, preset ->
                 if (index > 0) SettingDivider()
@@ -465,7 +465,7 @@ private fun ThemeGroups() {
                 )
             }
         }
-        SettingsGroup(title = "Custom colours", description = "Tap a colour to enter its hex value (RRGGBB). The new layout uses the accent; the others are the previous layout's.") {
+        SettingsGroup(title = "Custom colours", description = "Tap a colour to enter its hex value (RRGGBB). Studio and Minimal use the accent; the others are Classic's.") {
             com.rawr.camera.ui.ThemeColor.entries.forEachIndexed { index, color ->
                 if (index > 0) SettingDivider()
                 ThemeColorRow(color)
