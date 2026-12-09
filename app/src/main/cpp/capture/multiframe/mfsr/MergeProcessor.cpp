@@ -68,6 +68,7 @@ rawr::raw_gpu_pipeline::BurstRunResult MergeProcessor::run(
     // Rawr 17U fork: frames of half a second or longer (NIGHT, long exposures): hot pixels repaired before the merge.
     const bool longFrames = burst.referenceMetadata.exposureTimeNs >= 500'000'000LL;
     coordinator.setHotPixelConceal(longFrames);
+    coordinator.setRextureFullDetailStep(tuning.rextureDetailRestore == 2u);
     std::optional<std::uint32_t> firstLongFrame;
     const auto longCount = tuning.rextureLongFrameCount;
     if (tuning.mergeAlgorithm == kMergeAlgorithmRexture && longCount > 0u && longCount <= kMaxRextureLongFrames &&
