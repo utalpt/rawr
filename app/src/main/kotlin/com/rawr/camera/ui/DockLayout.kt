@@ -60,28 +60,36 @@ object DockLayout {
 
     // Rawr 17U fork, three capture screens (Paulo, Dec 8; idea from iG0Lka_ru on Rawr Discussion (Telegram)): Studio (the dock as
     // it is), Minimal (the dock with the values in one slim line, the row above the picture in a drawer pulled down
-    // from its handle, and a footer without the values the line already shows) and Original (the screen before the
-    // dock). Studio and Minimal are the dock (on); Original is off.
+    // from its handle, and a footer without the values the line already shows) and Classic (the screen before the
+    // dock). Studio and Minimal are the dock (on); Classic and Original (Ed's own screen) are off.
     private val minimalState = mutableStateOf(false)
     val minimal: Boolean get() = state.value && minimalState.value
 
     /**
-     * The controls layout the capture screen uses. Studio and Minimal are built on Compact: Original's own choice
-     * (Classic or Compact, Settings > Layout under Original) only applies to Original. Before, Classic kept from Original
+     * The controls layout the capture screen uses. Studio and Minimal are built on Compact: Classic's own choice
+     * (Classic or Compact, Settings > Layout under Classic) only applies to Classic. Before, Classic kept from Original
      * left Studio and Minimal showing the Original screen (iG0Lka_ru on Telegram, Dec 8, with a video).
      */
     fun effectiveLayout(chosen: com.rawr.camera.model.CaptureControlLayout): com.rawr.camera.model.CaptureControlLayout =
         if (state.value) com.rawr.camera.model.CaptureControlLayout.Compact else chosen
 
-    /** 0 Studio, 1 Minimal, 2 Original. */
-    val style: Int get() = if (!state.value) 2 else if (minimalState.value) 1 else 0
+    // Ed's capture elements UI (#188, Dec 9) is Original; the screen called Original before it (Ed's Classic/Compact
+    // controls with this fork's additions) is Classic (Paulo, Dec 9). Those who had it keep it on updating.
+    private val edUiState = mutableStateOf(false)
+    /** Original: Ed's own capture screen (CaptureLayout.kt), as he ships it. */
+    val edUi: Boolean get() = !state.value && edUiState.value
 
-    val styleName: String get() = when (style) { 0 -> "Studio"; 1 -> "Minimal"; else -> "Original" }
+    /** 0 Studio, 1 Minimal, 2 Classic, 3 Original. */
+    val style: Int get() = if (state.value) (if (minimalState.value) 1 else 0) else if (edUiState.value) 3 else 2
+
+    val styleName: String get() = when (style) { 0 -> "Studio"; 1 -> "Minimal"; 2 -> "Classic"; else -> "Original" }
 
     fun setStyle(context: Context, value: Int) {
         minimalState.value = value == 1
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("minimal", value == 1).apply()
-        set(context, value != 2)
+        edUiState.value = value == 3
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean("minimal", value == 1).putBoolean("ed_ui", value == 3).apply()
+        set(context, value < 2)
         topOpen = false
     }
 
@@ -108,6 +116,7 @@ object DockLayout {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         state.value = prefs.getBoolean(KEY, true)
         minimalState.value = prefs.getBoolean("minimal", false)
+        edUiState.value = prefs.getBoolean("ed_ui", false)
         reliefState.value = prefs.getBoolean("relief", true)
         fullState.value = prefs.getBoolean("fullscreen", true)
         setupState.value = prefs.getBoolean("setup_done", false)

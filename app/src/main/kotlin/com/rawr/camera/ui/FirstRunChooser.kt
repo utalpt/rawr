@@ -35,8 +35,8 @@ import androidx.compose.ui.unit.sp
 
 /**
  * Rawr 17U fork: the first start's choice of capture screen (Paulo, Dec 8, mock-up B). The real capture screen runs
- * under a card that names it: its buttons work, a swipe on the card (or its arrows) steps through Studio, Minimal and
- * Original, the dots pick the colour, and "Use this" keeps both. Shown once, also after updating from a
+ * under a card that names it: its buttons work, a swipe on the card (or its arrows) steps through Studio, Minimal,
+ * Classic and Original (Ed's own screen, #188), the dots pick the colour, and "Use this" keeps both. Shown once, also after updating from a
  * version without it; Settings > Display & Control > Layout changes it later.
  */
 @Composable
@@ -45,10 +45,10 @@ internal fun FirstRunChooser() {
     val context = LocalContext.current
     val haptics = LocalCaptureHaptics.current
     val accent = CapturePalette.color(ThemeColor.Accent)
-    // Studio, Minimal, Original: the arrows and a swipe step through them, round.
+    // Studio, Minimal, Classic, Original: the arrows and a swipe step through them, round.
     fun step(by: Int) {
         haptics.selection()
-        DockLayout.setStyle(context, (DockLayout.style + by + 3) % 3)
+        DockLayout.setStyle(context, (DockLayout.style + by + 4) % 4)
     }
     Box(Modifier.fillMaxSize().padding(horizontal = 28.dp), contentAlignment = Alignment.Center) {
         var drag by remember { mutableFloatStateOf(0f) }
@@ -86,7 +86,8 @@ internal fun FirstRunChooser() {
                 when (DockLayout.style) {
                     0 -> "Options above the picture, values and lenses below, Fn for the rest."
                     1 -> "More picture, less around it: the values in one slim line, the options in a drawer (tap the handle above the picture)."
-                    else -> "Rawr's screen before these: values by the shutter, sliders on the picture."
+                    2 -> "Rawr's screen before these: values by the shutter, sliders on the picture."
+                    else -> "Ed's own Rawr screen: controls you place yourself (hold the buttons by the shutter)."
                 },
                 color = Color(0xFFCFCFCF), fontSize = 12.sp, lineHeight = 16.sp, textAlign = TextAlign.Center
             )
@@ -95,7 +96,7 @@ internal fun FirstRunChooser() {
             if (DockLayout.on) Text("Arrange its buttons any time: Fn > EDIT.", color = Color(0xFF8E8E8E), fontSize = 11.sp,
                 textAlign = TextAlign.Center)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(0, 1, 2).forEach { page ->
+                listOf(0, 1, 2, 3).forEach { page ->
                     Box(Modifier.size(7.dp).background(if (DockLayout.style == page) accent else Color(0xFF555555), CircleShape))
                 }
             }

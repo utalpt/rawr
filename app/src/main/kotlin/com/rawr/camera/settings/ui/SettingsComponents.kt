@@ -346,6 +346,14 @@ internal fun SettingsSwitchRow(
     )
 }
 
+/** Typing a value whose text is not the slider position: [toText] shows the current one, [parse] gives the position or null. */
+internal class SliderTextEntry(
+    val prefix: String,
+    val hint: String,
+    val toText: (Float) -> String,
+    val parse: (String) -> Float?
+)
+
 @Composable
 internal fun NumericSliderRow(
     spec: NumericSettingSpec,
@@ -385,6 +393,8 @@ internal fun StandaloneNumericSliderRow(
     unit: String = "",
     valueFormatter: ((Float) -> String)? = null,
     dimDisabledText: Boolean = true,
+    /** How to type a value when the number shown is not the slider's own position (e.g. a shutter 1/x); null = type the number. */
+    textEntry: SliderTextEntry? = null,
     onValueChange: (Float) -> Unit
 ) {
     require(maximum > minimum && step > 0f)
@@ -463,8 +473,9 @@ internal fun StandaloneNumericSliderRow(
                 modifier = Modifier
                     .testTag("${tag}_value")
                     .clickable(enabled = enabled, onClickLabel = "Enter $label") {
-                        entry = if (decimals == 0) value.roundToInt().toString()
-                        else String.format(Locale.US, "%.${decimals}f", value)
+                        entry = textEntry?.toText?.invoke(value)
+                            ?: if (decimals == 0) value.roundToInt().toString()
+                            else String.format(Locale.US, "%.${decimals}f", value)
                     },
                 color =
                     if (!enabled && dimDisabledText) {
@@ -505,7 +516,8 @@ internal fun StandaloneNumericSliderRow(
     }
     }
     entry?.let { text ->
-        val parsed = text.replace(',', '.').toFloatOrNull()?.takeIf { it.isFinite() }
+        val parsed = textEntry?.parse?.invoke(text)
+            ?: if (textEntry != null) null else text.replace(',', '.').toFloatOrNull()?.takeIf { it.isFinite() }
         AlertDialog(
             onDismissRequest = { entry = null },
             title = { Text(label) },
@@ -515,10 +527,11 @@ internal fun StandaloneNumericSliderRow(
                     onValueChange = { entry = it },
                     singleLine = true,
                     isError = text.isNotEmpty() && parsed == null,
+                    prefix = textEntry?.prefix?.let { { Text(it) } },
                     supportingText = {
-                        Text(String.format(Locale.US, "%.${decimals}f – %.${decimals}f", minimum, maximum) + unit)
+                        Text(textEntry?.hint ?: (String.format(Locale.US, "%.${decimals}f – %.${decimals}f", minimum, maximum) + unit))
                     },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                    keyboardOptions = KeyboardOptions(keyboardType = if (textEntry != null) KeyboardType.Number else KeyboardType.Decimal)
                 )
             },
             confirmButton = {

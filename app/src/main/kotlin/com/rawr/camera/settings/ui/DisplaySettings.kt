@@ -289,12 +289,14 @@ internal fun ControlStyleSettings(state: SettingsUiState, dispatch: SettingsDisp
             title = "Layout",
             description = "Studio: options in a row above the picture, values and lenses below, Fn for the rest. " +
                 "Minimal: the same with the values in one slim line and the options row in a drawer above the picture. " +
-                "Original: Rawr's capture screen before these."
+                "Classic: Rawr's capture screen before these. " +
+                "Original: Ed's own capture screen (#188); hold the buttons around the shutter to arrange it."
         ) {
             listOf(
                 Triple(0, "Studio", "layout_studio"),
                 Triple(1, "Minimal", "layout_minimal"),
-                Triple(2, "Original", "layout_original")
+                Triple(2, "Classic", "layout_classic"),
+                Triple(3, "Original", "layout_original")
             ).forEachIndexed { i, (value, name, tag) ->
                 if (i > 0) SettingDivider()
                 SettingsSelectionRow(
@@ -333,13 +335,13 @@ internal fun ControlStyleSettings(state: SettingsUiState, dispatch: SettingsDisp
                 )
             }
         }
-        if (!dock.on) ClassicLayoutGroups(state, dispatch)
+        if (dock.style == 2) ClassicLayoutGroups(state, dispatch)
         ExposureMemoryGroup()
         ThemeGroups()
     }
 }
 
-/** The previous capture screen's own choices (Settings > Layout > Original). */
+/** The previous capture screen's own choices (Settings > Layout > Classic). */
 @Composable
 private fun ClassicLayoutGroups(state: SettingsUiState, dispatch: SettingsDispatch) {
     val haptics = LocalSettingsHaptics.current

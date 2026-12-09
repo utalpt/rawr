@@ -19,6 +19,9 @@ import com.rawr.camera.model.effectiveVideoFps
 import com.rawr.camera.model.monitorProjection
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import com.rawr.camera.ui.controls.VideoControlState
+import com.rawr.camera.ui.viewfinder.ExposureMonitor
+import com.rawr.camera.ui.viewfinder.FaceBoxes
 
 @Composable
 fun CaptureRoute(
@@ -54,7 +57,8 @@ fun CaptureRoute(
             }
             val initialMonitor = androidx.compose.runtime.remember(controller) { controller.state.value.monitorProjection() }
             val readouts by monitorFlow.collectAsStateWithLifecycle(initialMonitor)
-            ExposureMonitor(readouts)
+            // Rawr 17U fork: Original (Ed's screen) takes his monitor; Classic, Studio and Minimal this fork's.
+            if (DockLayout.edUi) ExposureMonitor(readouts) else com.rawr.camera.ui.ExposureMonitor(readouts)
         }
     }
     var deviceRotationDegrees by androidx.compose.runtime.remember {
@@ -82,7 +86,7 @@ fun CaptureRoute(
                 }
                 val initialFaces = androidx.compose.runtime.remember(controller) { controller.state.value.faceDetections }
                 val faces by faceFlow.collectAsStateWithLifecycle(initialFaces)
-                FaceBoxes(faces)
+                if (DockLayout.edUi) FaceBoxes(faces) else com.rawr.camera.ui.FaceBoxes(faces)
             },
             onScopePresentation = { scopes ->
                 val types = IntArray(3)

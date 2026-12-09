@@ -67,6 +67,20 @@ internal fun MultiframeSettings(state: SettingsUiState, dispatch: SettingsDispat
             title = "Output",
             description = "Double-tap any parameter label to restore its default."
         ) {
+            // Maximum Frames first (Ed's #188); HDR+ Bracketed sets its own frame counts in its group below.
+            if (!bracketed) {
+                MultiframeSlider(spec(MultiframeNumericParameter.MaxFrames), tuning, enabled, dispatch)
+                if (lensFrameLimit in 1 until tuning.maxFrames) {
+                    androidx.compose.material3.Text(
+                        if (lensFrameLimit == 1) "Limited to 1 frame by this lens profile (single photo)."
+                        else "Limited to $lensFrameLimit frames by this lens profile.",
+                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = SettingsRowHorizontalPadding, vertical = SettingsSliderVerticalPadding)
+                    )
+                }
+                SettingDivider()
+            }
             // Needs the burst noise fit, which both merges run; JPEG only: the merged DNG is written before rendering.
             SettingsSwitchRow(
                 title = "Chroma Denoise",
@@ -115,20 +129,6 @@ internal fun MultiframeSettings(state: SettingsUiState, dispatch: SettingsDispat
                     },
                     testTag = SettingsTestTags.row("Multiframe", "cpu_align")
                 ) { dispatch.invoke(SetMultiframeCpuAlign(it)) }
-            }
-            // HDR+ Bracketed sets its own frame counts in its group below.
-            if (!bracketed) {
-                SettingDivider()
-                MultiframeSlider(spec(MultiframeNumericParameter.MaxFrames), tuning, enabled, dispatch)
-                if (lensFrameLimit in 1 until tuning.maxFrames) {
-                    androidx.compose.material3.Text(
-                        if (lensFrameLimit == 1) "Limited to 1 frame by this lens profile (single photo)."
-                        else "Limited to $lensFrameLimit frames by this lens profile.",
-                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
-                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = SettingsRowHorizontalPadding, vertical = SettingsSliderVerticalPadding)
-                    )
-                }
             }
         }
         if (bracketed) {
