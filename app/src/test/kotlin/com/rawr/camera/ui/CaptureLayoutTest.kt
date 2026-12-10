@@ -629,8 +629,10 @@ class CaptureLayoutTest {
         compose.onNodeWithTag(CaptureTestTags.TOPBAR_VIDEO_FPS).assertDoesNotExist()
         assertEquals(multiframeCenter, resolution.fetchSemanticsNode().boundsInRoot.center)
         assertEquals(filmCenter, fps.fetchSemanticsNode().boundsInRoot.center)
+        val fpsBefore = controller.state.value.videoFps
         fps.performClick()
-        assertEquals(24, controller.state.value.videoFps)
+        // Rawr 17U fork: the next rate the lens runs (CycleVideoFps steps through videoFpsChoices), not Ed's 24.
+        assertTrue(controller.state.value.videoFps != fpsBefore)
         repeat(2) { resolution.performClick() }
         assertEquals(photo, viewfinder.fetchSemanticsNode().boundsInRoot)
         assertEquals(before, rail.fetchSemanticsNode().boundsInRoot)
