@@ -77,7 +77,8 @@ class CaptureLayoutTest {
     private val compareLog = mutableListOf<Boolean>()
     private var quickState by mutableStateOf(ViewfinderQuickState(rawrAe = RawrAeSettings()))
 
-    // Rawr 17U fork: these are Ed's tests of his capture screen, which is Original here (Studio is the default).
+    // Rawr 17U fork: these are Ed's tests of his capture screen, which is Original here (Studio is the default). His
+    // video resolution and fps elements are found by their element tags (VIDEO_FPS / VIDEO_RESOLUTION are Classic's).
     @org.junit.Before fun originalLayout() = DockLayout.useForTests(3)
 
     @After fun tearDown() {
@@ -606,8 +607,8 @@ class CaptureLayoutTest {
         videoTiming.assertDoesNotExist()
         val multiframeCenter = compose.onNodeWithTag(CaptureTestTags.MULTIFRAME_BUTTON).fetchSemanticsNode().boundsInRoot.center
         val filmCenter = compose.onNodeWithTag(CaptureTestTags.FILM_SIM_BUTTON).fetchSemanticsNode().boundsInRoot.center
-        val resolution = compose.onNodeWithTag(CaptureTestTags.VIDEO_RESOLUTION)
-        val fps = compose.onNodeWithTag(CaptureTestTags.VIDEO_FPS)
+        val resolution = compose.onNodeWithTag(CaptureTestTags.element(CaptureElement.VideoResolution))
+        val fps = compose.onNodeWithTag(CaptureTestTags.element(CaptureElement.VideoFps))
         resolution.assertDoesNotExist()
         fps.assertDoesNotExist()
 
@@ -689,7 +690,7 @@ class CaptureLayoutTest {
         // Video keeps its own arrangement.
         compose.onNodeWithTag(CaptureTestTags.captureMode("Video")).performClick()
         compose.onNodeWithTag(CaptureTestTags.element(CaptureElement.Grid)).assertDoesNotExist()
-        compose.onNodeWithTag(CaptureTestTags.VIDEO_FPS).assertIsDisplayed()
+        compose.onNodeWithTag(CaptureTestTags.element(CaptureElement.VideoFps)).assertIsDisplayed()
         compose.onNodeWithTag(CaptureTestTags.EXPOSURE_MODE_BUTTON).assertIsDisplayed()
     }
 
