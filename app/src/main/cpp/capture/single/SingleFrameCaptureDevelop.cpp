@@ -9,6 +9,7 @@
 #include <sys/system_properties.h>
 
 #include "develop/HotPixelConceal.h"
+#include "develop/HotPixelMemory.h"
 #include "develop/render/DenoiseProfile.h"
 #include "geometry/OrientationTransform.h"
 #include "vulkan/VulkanDispatch.h"
@@ -59,12 +60,22 @@ bool SingleFrameCaptureDevelop::start(const std::shared_ptr<const rawrcam::imagi
         // DNG writer is never mutated; without a map the demosaic reads
         // the shared bytes directly (no copy).
         std::shared_ptr<const std::vector<uint8_t>> demosaicRaw(capturedHandle, &captured.raw16);
-        if (!captured.metadata.hotPixelMap.empty() && !captured.raw16.empty()) {
+        // Rawr 17U fork (Dec 10): frames of 1/8 s or longer also get the hot pixels that long bursts of this camera
+        // proved (found by two bursts or more, HotPixelMemory); the camera's own map is empty on the 17 Ultra.
+        std::vector<int32_t> hotMap = captured.metadata.hotPixelMap;
+        std::size_t learned = 0;
+        if (captured.metadata.exposureTimeNs >= 125'000'000LL) {
+            const auto known = develop::HotPixelMemory::sites(camera.cameraId, captured.width, captured.height);
+            learned = known.size() / 2;
+            hotMap.insert(hotMap.end(), known.begin(), known.end());
+        }
+        if (!hotMap.empty() && !captured.raw16.empty()) {
             auto concealed = std::make_shared<std::vector<uint8_t>>(captured.raw16);
             const std::size_t fixed = develop::concealHotPixelsInPackedRaw16(
-                *concealed, captured.width, captured.height, captured.metadata.hotPixelMap);
+                *concealed, captured.width, captured.height, hotMap);
             emit("HOT_PIXEL_CONCEAL requestId=" + std::to_string(captured.requestId) + " fixed=" +
-                 std::to_string(fixed) + " reported=" + std::to_string(captured.metadata.hotPixelMap.size() / 2));
+                 std::to_string(fixed) + " reported=" + std::to_string(captured.metadata.hotPixelMap.size() / 2) +
+                 " learned=" + std::to_string(learned));
             demosaicRaw = std::move(concealed);
         }
 

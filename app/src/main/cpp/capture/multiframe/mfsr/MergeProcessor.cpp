@@ -1,4 +1,5 @@
 #include "capture/multiframe/mfsr/MergeProcessor.h"
+#include "develop/HotPixelMemory.h"
 
 #include <cmath>
 #include <stdexcept>
@@ -129,9 +130,16 @@ rawr::raw_gpu_pipeline::BurstRunResult MergeProcessor::run(
                         : rawr::raw_gpu_pipeline::AndroidBurstCoordinator::FrameLoad{},
         burst.snapshot != nullptr);
 
-    if (longFrames)
+    if (longFrames) {
         LOGI("MULTIFRAME_HOT_PIXELS concealed=%u frames=%zu exposureNs=%lld", coordinator.lastHotPixels(),
              burst.frames.size(), static_cast<long long>(burst.referenceMetadata.exposureTimeNs));
+        // Rawr 17U fork (Dec 10): kept for single frames, which can't tell a defect from a star (HotPixelMemory).
+        const auto& found = coordinator.lastHotSites();
+        if (!found.empty() && burst.referenceMetadata.cameraContext && !burst.frames.empty())
+            rawrcam::develop::HotPixelMemory::learn(burst.referenceMetadata.cameraContext->cameraId,
+                                                    burst.frames.front().raw.ref.width,
+                                                    burst.frames.front().raw.ref.height, found);
+    }
     if (cpuFlow) {
         const auto stats = cpuFlow->stats();
         LOGI("MULTIFRAME_CPU_ALIGN cpuFrames=%u gpuFrames=%u referenceMs=%.1f prepareMs=%.1f alignMs=%.1f waitMs=%.1f",

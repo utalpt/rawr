@@ -174,6 +174,8 @@ class AndroidBurstCoordinator final {
     // frame before the Rexture merge (rx_hot_detect / rx_hot_conceal). Sites repaired in the last run: lastHotPixels().
     void setHotPixelConceal(bool on) noexcept { hotPixelConceal_ = on; }
     [[nodiscard]] std::uint32_t lastHotPixels() const noexcept { return lastHotPixels_; }
+    // Their sites in the last run, [x0, y0, x1, y1, ...] (empty when none were looked for).
+    [[nodiscard]] const std::vector<std::int32_t>& lastHotSites() const noexcept { return lastHotSites_; }
     // Rexturation's step at full strength (raw_merge_rexture_gpu::Config::fullDetailStep) for the next run(); off by default.
     void setRextureFullDetailStep(bool on) noexcept { rextureFullDetailStep_ = on; }
     // Rexture moving-texture restore (raw_merge_rexture_gpu::Config::movingRestore) for the next run(); on by default.
@@ -263,6 +265,7 @@ class AndroidBurstCoordinator final {
     bool rextureShadowWeighting_ = false;
     std::optional<std::uint32_t> rextureFirstLongFrame_;
     bool arenaRextureDetail_ = false;
+    void concealHotPixels(const std::vector<BurstFrame>& frames, std::uint32_t referenceIndex);
     BurstRunResult runRexture(const std::vector<BurstFrame>& frames, std::uint32_t referenceIndex,
                               const FrameConsumed& frameConsumed, const FrameLoad& frameLoad, bool livePreview);
     BurstRunResult runHdrPlusFrequency(const std::vector<BurstFrame>& frames, std::uint32_t referenceIndex,
@@ -294,6 +297,7 @@ class AndroidBurstCoordinator final {
     HostBuffer hotList_{};  // Rawr 17U fork: rx_hot_detect's list (count, then sites)
     bool hotPixelConceal_ = false;
     std::uint32_t lastHotPixels_ = 0;
+    std::vector<std::int32_t> lastHotSites_;
     HostBuffer effectiveFrames_{};
     HostBuffer externalFlow_{};  // two flow grids (one per pair slot), host -> GPU
     void ensureHostBuffer(HostBuffer& buffer, VkDeviceSize bytes);
