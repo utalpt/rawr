@@ -65,8 +65,9 @@ rawr::raw_gpu_pipeline::BurstRunResult MergeProcessor::run(
     }
     // Strength and tile size are fixed (Config defaults); the journaled tuning slots are reserved.
     coordinator.setRextureDetailRestore(tuning.rextureDetailRestore != 0);
-    // Rawr 17U fork: frames of half a second or longer (NIGHT, long exposures): hot pixels repaired before the merge.
-    const bool longFrames = burst.referenceMetadata.exposureTimeNs >= 500'000'000LL;
+    // Rawr 17U fork: frames of 1/8 s or longer (NIGHT, long manual exposures): hot pixels repaired before the merge.
+    // Was half a second; Tom (Dec 10) had coloured dots at 1/4 s and 1/5 s, ISO 800, on the 3.2x.
+    const bool longFrames = burst.referenceMetadata.exposureTimeNs >= 125'000'000LL;
     coordinator.setHotPixelConceal(longFrames);
     coordinator.setRextureFullDetailStep(tuning.rextureDetailRestore == 2u);
     std::optional<std::uint32_t> firstLongFrame;
