@@ -350,8 +350,9 @@
         },
         "sensorLayout": {
           "photoBlock": 2,
-          "photoRemosaic": "detail",
-          "photoOutput": "full"
+          "photoRemosaic": "detail+",
+          "photoOutput": "full",
+          "photoPhaseFit": true
         }
       },
       "session": {
