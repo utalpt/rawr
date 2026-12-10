@@ -82,6 +82,19 @@ bool SingleFrameCaptureDevelop::start(const std::shared_ptr<const rawrcam::imagi
                 found = own.size() / 2;
                 hotMap.insert(hotMap.end(), own.begin(), own.end());
             }
+            // One entry per pixel (the learned map and this frame's own finds mostly agree), so fixed= counts pixels.
+            std::vector<uint64_t> keys;
+            keys.reserve(hotMap.size() / 2);
+            for (std::size_t i = 0; i + 1 < hotMap.size(); i += 2)
+                keys.push_back((static_cast<uint64_t>(static_cast<uint32_t>(hotMap[i + 1])) << 32) |
+                               static_cast<uint32_t>(hotMap[i]));
+            std::sort(keys.begin(), keys.end());
+            keys.erase(std::unique(keys.begin(), keys.end()), keys.end());
+            hotMap.clear();
+            for (const uint64_t k : keys) {
+                hotMap.push_back(static_cast<int32_t>(k & 0xffffffffu));
+                hotMap.push_back(static_cast<int32_t>(k >> 32));
+            }
         }
 #if defined(__ANDROID__)
         // Rawr 17U fork (hot9b): straight to logcat, where emit() lines don't go.
