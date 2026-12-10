@@ -96,8 +96,9 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   Rawr: Ed's #150.)*
 - **1x 50>25:** the main camera's 50 MP photo resampled to 25 MP (5792x4344) before it is stored and merged,
   like the tele's 200>25: faster merges and half-size DNGs (photo output **Half (25 MP)** in the lens editor).
-- **1x 50MP Q** (experimental): the main camera's 50 MP quad RAW (sensor mode 11) remosaiced by Rawr (Ed's Detail+
-  with his per-position correction, #191, #164, #166) instead of the camera, next to 1x 50MP, to compare the two.
+- **1x 50MP Q and Tele 50MP Q** (experimental): the main camera's and the tele's 50 MP quad RAW (sensor modes 11
+  and 2) remosaiced by Rawr (Ed's Detail+ with his per-position correction, #191, #164, #166) instead of the camera,
+  next to 1x 50MP and Tele 50MP, to compare; in Auto WB the photo takes the viewfinder's white balance.
 - **LOFIC on the main camera** (needs Anton Tretiakov's X17U LOFIC RAW root module; from his specification, demo
   app and feedback; tested on xiaomi.eu builds 309 and 312 only - on other builds, HyperOS 4 among them, it may not
   work): a **1x LOFIC** lens (Settings > Photo > Capture > LOFIC Lens, off by default) whose photo merges
