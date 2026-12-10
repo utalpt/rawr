@@ -405,7 +405,7 @@ internal fun CaptureTopBar(
                             .padding(horizontal = 4.dp, vertical = 2.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("DCP", color = tint, fontFamily = CaptureMono, fontSize = 15.sp, lineHeight = 16.sp,
+                        Text("DCP", color = tint, fontFamily = CaptureMono, fontSize = 12.sp, lineHeight = 14.sp,
                             fontWeight = FontWeight.Bold, maxLines = 1)
                         Text(DockDcp.shortName(selected?.name), color = tint, fontFamily = CaptureMono, fontSize = 8.sp,
                             lineHeight = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -456,7 +456,10 @@ internal fun CaptureTopBar(
                     haptics.selection()
                     onOpenSettings()
                 },
-                modifier = Modifier.testTag(CaptureTestTags.TOPBAR_SETTINGS)
+                // Rawr 17U fork: wider than the round button, so the name under the gear (CONFIG, SETUP) is not
+                // cut by its circle (Paulo, Dec 10).
+                modifier = Modifier.then(if (DockLayout.on) Modifier else Modifier.width(52.dp))
+                    .testTag(CaptureTestTags.TOPBAR_SETTINGS)
                     .semantics { contentDescription = "Open Settings" },
                 colors = IconButtonDefaults.iconButtonColors(contentColor = CaptureColors.Muted.copy(alpha = .82f))
             ) {
