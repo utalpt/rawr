@@ -45,7 +45,8 @@ std::vector<int32_t> findIsolatedHotPixels(const std::vector<uint8_t>& raw16, ui
     const auto* px = reinterpret_cast<const uint16_t*>(raw16.data());
     // Measured on the 17 Ultra (hot10/hot11, 1/4 s, ISO 800): defects stand 20 or more 10-bit steps over black with every
     // neighbour within a few steps; 3x the brightest neighbour keeps texture and lights out. A few defects come as a pair
-    // (one touching pixel of another colour also lit): allow one such neighbour up to v/1.5 and repair both pixels.
+    // (one touching pixel of another colour also lit, up to as bright - hot13 HDR+ B: 47 and 43): allow one such
+    // neighbour up to v and repair both pixels.
     const float scale = std::max(1.0f, (white - black) / 959.0f);
     const float minLevel = 20.0f * scale;
     const float floorLevel = 2.0f * scale;
@@ -56,7 +57,7 @@ std::vector<int32_t> findIsolatedHotPixels(const std::vector<uint8_t>& raw16, ui
             const float v = float(row[x]) - black;
             if (v <= minLevel) continue;
             const float limit = v / 3.0f;
-            const float pairLimit = v / 1.5f;
+            const float pairLimit = v;
             bool hot = true;
             int32_t partners = 0, partnerX = 0, partnerY = 0;
             for (int32_t dy = -2; dy <= 2 && hot; ++dy) {
@@ -68,7 +69,7 @@ std::vector<int32_t> findIsolatedHotPixels(const std::vector<uint8_t>& raw16, ui
                     if (!same && !near) continue;
                     const float n = std::max(float(r[x + dx]) - black, floorLevel);
                     if (n < limit) continue;
-                    if (!same && n < pairLimit && partners == 0) {
+                    if (!same && n <= pairLimit && partners == 0) {
                         partners = 1;
                         partnerX = x + dx;
                         partnerY = y + dy;

@@ -53,12 +53,12 @@ void append(ivec2 q) {
 }
 
 // One pixel of one colour 20 or more 10-bit steps over black, 3x every same-colour neighbour (distance 2) and every
-// touching pixel; one touching pixel of another colour may reach v/1.5 (a pair), and is then listed too.
+// touching pixel; one touching pixel of another colour may be as bright as v (a pair), and is then listed too.
 void singleFrame(ivec2 q) {
     const float unit = 1.0 / 959.0;
     float v = norm(imageLoad(rawA, q).x, q);
     if (v <= 20.0 * unit) return;
-    float limit = v / 3.0, pairLimit = v / 1.5, floorLevel = 2.0 * unit;
+    float limit = v / 3.0, pairLimit = v, floorLevel = 2.0 * unit;
     int partners = 0;
     ivec2 partner = q;
     for (int dy = -2; dy <= 2; ++dy)
@@ -70,7 +70,7 @@ void singleFrame(ivec2 q) {
             ivec2 n = q + ivec2(dx, dy);
             float u = max(norm(imageLoad(rawA, n).x, n), floorLevel);
             if (u < limit) continue;
-            if (!same && u < pairLimit && partners == 0) {
+            if (!same && u <= pairLimit && partners == 0) {
                 partners = 1;
                 partner = n;
                 continue;
