@@ -64,7 +64,7 @@ bool SingleFrameCaptureDevelop::start(const std::shared_ptr<const rawrcam::imagi
         // the shared bytes directly (no copy).
         std::shared_ptr<const std::vector<uint8_t>> demosaicRaw(capturedHandle, &captured.raw16);
         // Rawr 17U fork (Dec 10): frames of 1/8 s or longer also get the hot pixels that long bursts of this camera
-        // proved (found by two bursts or more, HotPixelMemory); the camera's own map is empty on the 17 Ultra.
+        // proved (HotPixelMemory); the camera's own map is empty on the 17 Ultra.
         std::vector<int32_t> hotMap = captured.metadata.hotPixelMap;
         std::size_t learned = 0;
         if (captured.metadata.exposureTimeNs >= 125'000'000LL) {
