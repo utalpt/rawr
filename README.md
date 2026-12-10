@@ -34,6 +34,7 @@
 
 ## Download (Xiaomi 17 Ultra)
 
+- New to Rawr 17U? Start with the [user guide](docs/guide/README.md): installing, the first photo, and the app part by part.
 - Release (recommended): [latest release](https://github.com/utalpt/rawr/releases/latest), file
   `rawr17u-<version>.apk`. Installs as `x17u.rawr.camera` ("Rawr 17U"); versions are named after the Rawr
   version they build on, e.g. `0.5.1-17u.1`, and each one installs over the previous.
