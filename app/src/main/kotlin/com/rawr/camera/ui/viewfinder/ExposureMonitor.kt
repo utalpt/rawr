@@ -49,7 +49,7 @@ internal fun ExposureMonitor(state: CaptureMonitorState) {
         Modifier
             .fillMaxWidth()
             .testTag(CaptureTestTags.EXPOSURE_MONITOR)
-            .height(CaptureDimens.MonitorHeight),
+            .height(CaptureDimens.EdMonitorHeight),
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {

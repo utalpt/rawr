@@ -660,10 +660,11 @@ internal fun CompactSidePill(
 internal fun ParamShell(
     icon: ImageVector,
     title: String,
-    valueText: String,
+    /** Read where the text is drawn and in the semantics block, so a live value re-runs those and not the control. */
+    valueText: () -> String,
     locked: Boolean,
     testTag: String,
-    semanticsDescription: String,
+    semanticsDescription: () -> String,
     modifier: Modifier = Modifier
 ) {
     val contentColor = if (locked) CaptureColors.Accent else Color.White.copy(alpha = .62f)
@@ -676,7 +677,7 @@ internal fun ParamShell(
         modifier
             .testTag(testTag)
             .systemGestureExclusion()
-            .semantics { contentDescription = semanticsDescription },
+            .semantics { contentDescription = semanticsDescription() },
         contentAlignment = Alignment.Center
     ) {
         // Two-line stacked cell: value above, icon + title below.
@@ -686,17 +687,7 @@ internal fun ParamShell(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier.padding(horizontal = 4.dp)
         ) {
-            Text(
-                valueText,
-                color = valueColor,
-                fontFamily = CaptureMono,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 10.sp,
-                lineHeight = 12.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = ViewfinderTextStyle
-            )
+            ParamValue(valueText, valueColor)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
@@ -725,6 +716,22 @@ internal fun ParamShell(
             }
         }
     }
+}
+
+/** The value line of a param cell, its own scope so a live value recomposes this text and nothing around it. */
+@Composable
+private fun ParamValue(valueText: () -> String, color: Color) {
+    Text(
+        valueText(),
+        color = color,
+        fontFamily = CaptureMono,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 10.sp,
+        lineHeight = 12.sp,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        style = ViewfinderTextStyle
+    )
 }
 
 @Composable
@@ -778,11 +785,16 @@ internal fun ToggleKey(
         contentAlignment = Alignment.Center
     ) {
         if (icon == null) {
+            // A longer label at a larger font shrinks a step at a time rather than ending in an ellipsis.
+            var fitScale by remember(label) { mutableFloatStateOf(1f) }
+            // The glow draws the label several times in one pass; each copy steps from the same scale, so it is one step.
+            val scale = fitScale
             GlowBox(active) { tint ->
                 Text(
                     label,
+                    onTextLayout = { if (it.hasVisualOverflow && scale > .55f) fitScale = minOf(fitScale, scale * .9f) },
                     color = tint ?: contentColor,
-                    style = CaptureLabelStyle.copy(fontSize = 11.sp, letterSpacing = .6.sp, fontFeatureSettings = null),
+                    style = CaptureLabelStyle.copy(fontSize = (11 * fitScale).sp, letterSpacing = .6.sp, fontFeatureSettings = null),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

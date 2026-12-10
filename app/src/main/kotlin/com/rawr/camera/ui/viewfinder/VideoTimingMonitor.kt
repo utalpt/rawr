@@ -22,7 +22,7 @@ internal fun VideoTimingMonitor(state: VideoControlState, showAudioMeter: Boolea
     Row(
         Modifier.fillMaxWidth()
             .testTag(CaptureTestTags.VIDEO_TIMING_MONITOR)
-            .height(CaptureDimens.MonitorHeight),
+            .height(CaptureDimens.EdMonitorHeight),
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {

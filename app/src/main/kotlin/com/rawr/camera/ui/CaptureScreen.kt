@@ -46,6 +46,9 @@ fun CaptureScreen(
     onToggleVideoRecording: () -> Unit = {}
 ) {
     val haptics = rememberCaptureHaptics()
+    // Rawr 17U fork: the density as the system gives it, for Ed's screen (CaptureScaleProvider, #193) under the fixed
+    // font scale the fork's screens use.
+    val systemDensity = androidx.compose.ui.platform.LocalDensity.current
     val controlHelp = remember { ControlHelpState() }
     // Rawr 17U fork: Original is Ed's own capture screen (#188) with his glow colour as the accent; Classic, Studio
     // and Minimal keep this fork's screens and colours (DockLayout).
@@ -57,6 +60,7 @@ fun CaptureScreen(
         LocalCaptureHaptics provides haptics,
         LocalControlHelp provides controlHelp,
         LocalCaptureAccent provides (if (edUi) accent else CaptureColors.Accent),
+        LocalGlowStyle provides quick.arrangement.glowStyle,
         // The capture screen is a fixed instrument layout: system font size would push labels out of their
         // buttons ("RAWR …", "PARA"). Settings and dialogs keep following it.
         androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(
@@ -79,6 +83,8 @@ fun CaptureScreen(
         if (edUi) {
             // Ed's screen as he ships it (CaptureLayout.kt); Material parts (menus, switches) take his accent too.
             ForkCaptureEffects(state, videoControls, dispatch)
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides systemDensity) {
+            CaptureScaleProvider {
             MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(primary = accent, secondary = CaptureColors.AccentSoft)) {
                 Surface(modifier.fillMaxSize(), color = Color.Black) {
                     PhysicalCaptureLayout(
@@ -97,6 +103,8 @@ fun CaptureScreen(
                     )
                     FirstRunChooser()
                 }
+            }
+            }
             }
         } else {
         Surface(modifier.fillMaxSize(), color = CaptureColors.Background) {
