@@ -605,11 +605,21 @@ void AndroidBurstCoordinator::concealHotPixels(const std::vector<BurstFrame>& fr
                              nullptr);
     };
     executeChunk(9u, ref, 1u, [&] {
-        executor_.record(command_, ShaderId::RxHotDetect,
-                         {{{0u, frames.front().raw.view, VK_IMAGE_LAYOUT_GENERAL},
-                           {1u, frames.back().raw.view, VK_IMAGE_LAYOUT_GENERAL}},
-                          {BufferBinding{2u, hotList_.buffer}}},
-                         &dpc, sizeof(dpc), groups(width_, 16u), groups(height_, 16u));
+        // Rawr 17U fork (Dec 10): first and last frame, and with three frames or more also the middle one against each:
+        // a site that stands out in any two of the three is hot, so defects that flicker are found too (hot10).
+        // A site found by two pairs is listed twice; repairing it twice changes nothing.
+        const auto detect = [&](const BurstFrame& a, const BurstFrame& b) {
+            executor_.record(command_, ShaderId::RxHotDetect,
+                             {{{0u, a.raw.view, VK_IMAGE_LAYOUT_GENERAL}, {1u, b.raw.view, VK_IMAGE_LAYOUT_GENERAL}},
+                              {BufferBinding{2u, hotList_.buffer}}},
+                             &dpc, sizeof(dpc), groups(width_, 16u), groups(height_, 16u));
+        };
+        detect(frames.front(), frames.back());
+        if (frames.size() >= 3u) {
+            const auto& middle = frames[frames.size() / 2u];
+            detect(frames.front(), middle);
+            detect(middle, frames.back());
+        }
         computeBarrier(VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT);
         for (const auto& f : frames)
             executor_.record(command_, ShaderId::RxHotConceal,
@@ -618,10 +628,22 @@ void AndroidBurstCoordinator::concealHotPixels(const std::vector<BurstFrame>& fr
         computeBarrier(VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_HOST_READ_BIT,
                        VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_HOST_BIT);
     });
-    lastHotPixels_ = std::min(*static_cast<const std::uint32_t*>(hotList_.mapped), kMaxHot);
-    // The sites, for the single frames (HotPixelMemory, MergeProcessor).
+    const std::uint32_t listed = std::min(*static_cast<const std::uint32_t*>(hotList_.mapped), kMaxHot);
+    // The sites, once each (two pairs can list the same one), for the single frames (HotPixelMemory, MergeProcessor).
     const auto* sites = reinterpret_cast<const std::int32_t*>(static_cast<const char*>(hotList_.mapped) + 16);
-    lastHotSites_.assign(sites, sites + std::size_t(lastHotPixels_) * 2u);
+    std::vector<std::uint64_t> unique;
+    unique.reserve(listed);
+    for (std::uint32_t i = 0; i < listed; ++i)
+        unique.push_back((std::uint64_t(std::uint32_t(sites[2u * i + 1u])) << 32) | std::uint32_t(sites[2u * i]));
+    std::sort(unique.begin(), unique.end());
+    unique.erase(std::unique(unique.begin(), unique.end()), unique.end());
+    lastHotPixels_ = std::uint32_t(unique.size());
+    lastHotSites_.clear();
+    lastHotSites_.reserve(unique.size() * 2u);
+    for (const auto site : unique) {
+        lastHotSites_.push_back(std::int32_t(site & 0xffffffffu));
+        lastHotSites_.push_back(std::int32_t(site >> 32));
+    }
 }
 BurstRunResult AndroidBurstCoordinator::runRexture(const std::vector<BurstFrame>& frames, std::uint32_t ref,
                                                    const FrameConsumed& frameConsumed, const FrameLoad& frameLoad, bool livePreview) {

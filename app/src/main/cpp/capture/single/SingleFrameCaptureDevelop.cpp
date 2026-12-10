@@ -66,20 +66,31 @@ bool SingleFrameCaptureDevelop::start(const std::shared_ptr<const rawrcam::imagi
         // Rawr 17U fork (Dec 10): frames of 1/8 s or longer also get the hot pixels that long bursts of this camera
         // proved (HotPixelMemory); the camera's own map is empty on the 17 Ultra.
         std::vector<int32_t> hotMap = captured.metadata.hotPixelMap;
-        std::size_t learned = 0;
+        std::size_t learned = 0, found = 0;
         if (captured.metadata.exposureTimeNs >= 125'000'000LL) {
             const auto known = develop::HotPixelMemory::sites(camera.cameraId, captured.width, captured.height);
             learned = known.size() / 2;
             hotMap.insert(hotMap.end(), known.begin(), known.end());
+            // And the ones this frame proves by itself (one pixel of one colour above every neighbour), as a camera's
+            // own defect correction would (Paulo, Dec 10: the map alone left the ones that flicker).
+            const auto& b = captured.metadata.blackLevelPhysicalRggb;
+            const float black = .25f * (b[0] + b[1] + b[2] + b[3]);
+            const float white = captured.metadata.effectiveWhiteLevel > 0.0f ? captured.metadata.effectiveWhiteLevel
+                                                                              : captured.metadata.staticWhiteLevel;
+            if (white > black) {
+                const auto own = develop::findIsolatedHotPixels(captured.raw16, captured.width, captured.height, black, white);
+                found = own.size() / 2;
+                hotMap.insert(hotMap.end(), own.begin(), own.end());
+            }
         }
 #if defined(__ANDROID__)
         // Rawr 17U fork (hot9b): straight to logcat, where emit() lines don't go.
         __android_log_print(ANDROID_LOG_INFO, "RawrCamNative",
                             "SINGLE_HOT_PIXELS requestId=%llu camera=%s raw=%ux%u bytes=%zu exposureNs=%lld reported=%zu "
-                            "learned=%zu",
+                            "learned=%zu found=%zu",
                             static_cast<unsigned long long>(captured.requestId), camera.cameraId.c_str(), captured.width,
                             captured.height, captured.raw16.size(), static_cast<long long>(captured.metadata.exposureTimeNs),
-                            captured.metadata.hotPixelMap.size() / 2, learned);
+                            captured.metadata.hotPixelMap.size() / 2, learned, found);
 #endif
         if (!hotMap.empty() && !captured.raw16.empty()) {
             auto concealed = std::make_shared<std::vector<uint8_t>>(captured.raw16);
@@ -87,7 +98,7 @@ bool SingleFrameCaptureDevelop::start(const std::shared_ptr<const rawrcam::imagi
                 *concealed, captured.width, captured.height, hotMap);
             emit("HOT_PIXEL_CONCEAL requestId=" + std::to_string(captured.requestId) + " fixed=" +
                  std::to_string(fixed) + " reported=" + std::to_string(captured.metadata.hotPixelMap.size() / 2) +
-                 " learned=" + std::to_string(learned));
+                 " learned=" + std::to_string(learned) + " found=" + std::to_string(found));
 #if defined(__ANDROID__)
             __android_log_print(ANDROID_LOG_INFO, "RawrCamNative", "SINGLE_HOT_PIXELS requestId=%llu fixed=%zu",
                                 static_cast<unsigned long long>(captured.requestId), fixed);
