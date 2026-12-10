@@ -10,6 +10,9 @@
 
 #include "develop/HotPixelConceal.h"
 #include "develop/HotPixelMemory.h"
+#if defined(__ANDROID__)
+#include <android/log.h>
+#endif
 #include "develop/render/DenoiseProfile.h"
 #include "geometry/OrientationTransform.h"
 #include "vulkan/VulkanDispatch.h"
@@ -69,6 +72,15 @@ bool SingleFrameCaptureDevelop::start(const std::shared_ptr<const rawrcam::imagi
             learned = known.size() / 2;
             hotMap.insert(hotMap.end(), known.begin(), known.end());
         }
+#if defined(__ANDROID__)
+        // Rawr 17U fork (hot9b): straight to logcat, where emit() lines don't go.
+        __android_log_print(ANDROID_LOG_INFO, "RawrCamNative",
+                            "SINGLE_HOT_PIXELS requestId=%llu camera=%s raw=%ux%u bytes=%zu exposureNs=%lld reported=%zu "
+                            "learned=%zu",
+                            static_cast<unsigned long long>(captured.requestId), camera.cameraId.c_str(), captured.width,
+                            captured.height, captured.raw16.size(), static_cast<long long>(captured.metadata.exposureTimeNs),
+                            captured.metadata.hotPixelMap.size() / 2, learned);
+#endif
         if (!hotMap.empty() && !captured.raw16.empty()) {
             auto concealed = std::make_shared<std::vector<uint8_t>>(captured.raw16);
             const std::size_t fixed = develop::concealHotPixelsInPackedRaw16(
@@ -76,6 +88,10 @@ bool SingleFrameCaptureDevelop::start(const std::shared_ptr<const rawrcam::imagi
             emit("HOT_PIXEL_CONCEAL requestId=" + std::to_string(captured.requestId) + " fixed=" +
                  std::to_string(fixed) + " reported=" + std::to_string(captured.metadata.hotPixelMap.size() / 2) +
                  " learned=" + std::to_string(learned));
+#if defined(__ANDROID__)
+            __android_log_print(ANDROID_LOG_INFO, "RawrCamNative", "SINGLE_HOT_PIXELS requestId=%llu fixed=%zu",
+                                static_cast<unsigned long long>(captured.requestId), fixed);
+#endif
             demosaicRaw = std::move(concealed);
         }
 
