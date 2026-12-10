@@ -3100,7 +3100,7 @@ companionDetach=0
 auxJpeg=none
 auxJpegBufferUsage=none
 auxJpegUseCase=0
-sensorLayout=block:1 liveRemosaic:1 photoRemosaic:3
+sensorLayout=block:1 liveRemosaic:1 photoRemosaic:1
 photoIncludePreview=0
 photoSensorLayoutBlock=4
 photoReduced=1 photoPhaseFit=0
@@ -3138,7 +3138,7 @@ companionDetach=0
 auxJpeg=none
 auxJpegBufferUsage=none
 auxJpegUseCase=0
-sensorLayout=block:1 liveRemosaic:1 photoRemosaic:3
+sensorLayout=block:1 liveRemosaic:1 photoRemosaic:1
 photoIncludePreview=0
 photoSensorLayoutBlock=4
 photoReduced=1 photoPhaseFit=0
@@ -3176,7 +3176,7 @@ companionDetach=0
 auxJpeg=none
 auxJpegBufferUsage=none
 auxJpegUseCase=0
-sensorLayout=block:1 liveRemosaic:1 photoRemosaic:3
+sensorLayout=block:1 liveRemosaic:1 photoRemosaic:1
 photoIncludePreview=0
 photoSensorLayoutBlock=4
 colourOrder=none

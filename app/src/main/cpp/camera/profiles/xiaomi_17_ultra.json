@@ -753,7 +753,7 @@
         },
         "sensorLayout": {
           "photoBlock": 4,
-          "photoRemosaic": "detail",
+          "photoRemosaic": "standard",
           "photoOutput": "reduced",
           "photoPhaseFit": false
         }
@@ -852,7 +852,7 @@
         },
         "sensorLayout": {
           "photoBlock": 4,
-          "photoRemosaic": "detail",
+          "photoRemosaic": "standard",
           "photoOutput": "reduced25",
           "photoPhaseFit": false
         }
@@ -951,7 +951,7 @@
         },
         "sensorLayout": {
           "photoBlock": 4,
-          "photoRemosaic": "detail",
+          "photoRemosaic": "standard",
           "photoOutput": "full",
           "photoPhaseFit": false
         }
