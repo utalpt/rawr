@@ -2174,5 +2174,11 @@
  "Controls over the picture": "ছবির উপরে নিয়ন্ত্রণ",
  "Backing": "পটভূমি",
  "How dark the backing behind the controls is where the picture runs under them (16:9 video, 3:2 and 16:9 photos). 0% is fully transparent.": "ছবি যেখানে নিয়ন্ত্রণের নিচ দিয়ে যায় সেখানে পেছনের পটভূমি কতটা গাঢ় (16:9 ভিডিও, 3:2 ও 16:9 ছবি)। 0% মানে সম্পূর্ণ স্বচ্ছ।",
- "Own settings for": "নিজস্ব সেটিংস:"
+ "Own settings for": "নিজস্ব সেটিংস:",
+ "MULTI-F": "MULTI-F",
+ "MEM": "MEM",
+ "DCP": "DCP",
+ "RES": "RES",
+ "CODEC": "CODEC",
+ "Detail+": "ডিটেইল+"
 }

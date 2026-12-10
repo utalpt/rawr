@@ -82,6 +82,15 @@ object DockLayout {
     /** 0 Studio, 1 Minimal, 2 Classic, 3 Original. */
     val style: Int get() = if (state.value) (if (minimalState.value) 1 else 0) else if (edUiState.value) 3 else 2
 
+    /** Tests: a capture screen chosen without preferences (0 Studio, 1 Minimal, 2 Classic, 3 Original), first start done. */
+    internal fun useForTests(style: Int) {
+        state.value = style < 2
+        minimalState.value = style == 1
+        edUiState.value = style == 3
+        setupState.value = true
+        topOpen = false
+    }
+
     val styleName: String get() = when (style) { 0 -> "Studio"; 1 -> "Minimal"; 2 -> "Classic"; else -> "Original" }
 
     fun setStyle(context: Context, value: Int) {

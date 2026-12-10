@@ -77,7 +77,13 @@ class CaptureLayoutTest {
     private val compareLog = mutableListOf<Boolean>()
     private var quickState by mutableStateOf(ViewfinderQuickState(rawrAe = RawrAeSettings()))
 
-    @After fun tearDown() = controller.close()
+    // Rawr 17U fork: these are Ed's tests of his capture screen, which is Original here (Studio is the default).
+    @org.junit.Before fun originalLayout() = DockLayout.useForTests(3)
+
+    @After fun tearDown() {
+        controller.close()
+        DockLayout.useForTests(0)
+    }
 
     private var systemFontScale by mutableStateOf(1f)
 

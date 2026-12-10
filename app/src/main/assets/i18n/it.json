@@ -1795,5 +1795,17 @@
  "Controls over the picture": "Comandi sopra l'immagine",
  "Backing": "Sfondo",
  "How dark the backing behind the controls is where the picture runs under them (16:9 video, 3:2 and 16:9 photos). 0% is fully transparent.": "Quanto è scuro lo sfondo dietro i comandi dove l'immagine passa sotto (video 16:9, foto 3:2 e 16:9). 0% è del tutto trasparente.",
- "Own settings for": "Impostazioni proprie per"
+ "Own settings for": "Impostazioni proprie per",
+ "MULTI-F": "MULTI-F",
+ "MEM": "MEM",
+ "DCP": "DCP",
+ "RES": "RES",
+ "FPS": "FPS",
+ "LOG": "LOG",
+ "CODEC": "CODEC",
+ "WB": "WB",
+ "OK": "OK",
+ "Rexturation": "Rexturation",
+ "Detail+": "Dettaglio+",
+ "Ultra HDR": "Ultra HDR"
 }

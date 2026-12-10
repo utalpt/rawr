@@ -1795,5 +1795,17 @@
  "Controls over the picture": "Елементи поверх кадру",
  "Backing": "Підкладка",
  "How dark the backing behind the controls is where the picture runs under them (16:9 video, 3:2 and 16:9 photos). 0% is fully transparent.": "Наскільки темна підкладка під елементами керування там, де кадр проходить під ними (відео 16:9, фото 3:2 і 16:9). 0% — повністю прозора.",
- "Own settings for": "Власні налаштування для"
+ "Own settings for": "Власні налаштування для",
+ "MULTI-F": "MULTI-F",
+ "MEM": "MEM",
+ "DCP": "DCP",
+ "RES": "RES",
+ "FPS": "FPS",
+ "LOG": "LOG",
+ "CODEC": "CODEC",
+ "WB": "WB",
+ "OK": "OK",
+ "Rexturation": "Rexturation",
+ "Detail+": "Деталі+",
+ "Ultra HDR": "Ultra HDR"
 }
