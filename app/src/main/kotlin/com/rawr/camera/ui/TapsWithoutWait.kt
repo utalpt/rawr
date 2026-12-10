@@ -9,9 +9,9 @@ import androidx.compose.ui.input.pointer.PointerInputScope
  *
  * detectTapGestures with an onDoubleTap holds every single tap until the system double-tap window (300 ms) has passed
  * with no second tap, so a cell that opens its tape on a tap opened it ~0.3 s after the finger lifted. Here the tap
- * runs at once; a second tap inside the window runs onDoubleTap instead of a second onTap (as [CaptureButton] does).
- * The double-tap actions set a state (auto, 0, the shortest zoom), so they land in the same place after the first
- * tap's effect.
+ * runs at once; a second tap inside the window undoes the first (onTap again: the cells' taps toggle their tape, so
+ * it closes) and runs onDoubleTap (auto, 0, the shortest zoom). A double tap resets and leaves nothing open
+ * (Paulo, Dec 10).
  */
 internal suspend fun PointerInputScope.detectTapsNoDoubleTapWait(
     onTap: (() -> Unit)? = null,
@@ -26,6 +26,7 @@ internal suspend fun PointerInputScope.detectTapsNoDoubleTapWait(
             val now = System.nanoTime()
             if (onDoubleTap != null && lastTapNs != 0L && now - lastTapNs <= windowNs) {
                 lastTapNs = 0L
+                onTap?.invoke()
                 onDoubleTap()
             } else {
                 lastTapNs = now
