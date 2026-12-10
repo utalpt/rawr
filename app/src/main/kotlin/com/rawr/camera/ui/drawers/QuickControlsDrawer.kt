@@ -627,7 +627,11 @@ internal fun MonitoringPalette(
             ) { choice ->
                 if ((choice != 0) != waveformOn) dispatch(ToggleScope(ScopeType.Waveform))
                 val wanted = if (choice == 2) WaveformMode.RgbOverlay else WaveformMode.Luma
-                if (choice != 0 && wanted != state.waveformMode) dispatch(ToggleWaveformMode)
+                // Rawr 17U fork: the toggle cycles Luma -> RGB -> Parade here, so step as many times as it takes.
+                if (choice != 0 && !(choice == 2 && state.waveformMode == WaveformMode.RgbParade)) {
+                    val order = listOf(WaveformMode.Luma, WaveformMode.RgbOverlay, WaveformMode.RgbParade)
+                    repeat((order.indexOf(wanted) - order.indexOf(state.waveformMode) + 3) % 3) { dispatch(ToggleWaveformMode) }
+                }
             }
             SegmentedRow(
                 "vectorscope", "Vectorscope", listOf("Off", "On"),
