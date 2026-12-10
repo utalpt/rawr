@@ -1740,7 +1740,7 @@
  "Custom colours": "Colori personalizzati",
  "Tap a colour to enter its hex value (RRGGBB). Studio and Minimal use the accent; the others are Classic's.": "Tocca un colore per inserire il valore hex (RRGGBB). Studio e Minimal usano l'accento; gli altri sono di Classic.",
  "Reset to EMBER": "Ripristina EMBER",
- "Classic: the DCP profile shortcut beside the lens selector. Studio and Minimal have a DCP key in the Fn row instead (Fn > EDIT moves or hides it); Original places a DCP element.": "Classic: la scorciatoia del profilo DCP accanto al selettore degli obiettivi. Studio e Minimal hanno invece un tasto DCP nella riga Fn (Fn > MODIFICA lo sposta o lo nasconde); Original posiziona un elemento DCP.",
+ "Classic: a DCP key in the top bar with the lens's profile (a tap lists the profiles, a long press opens Settings > Lens). Studio and Minimal have a DCP key in the Fn row instead (Fn > EDIT moves or hides it); Original places a DCP element.": "Classic: un tasto DCP nella barra in alto con il profilo dell'obiettivo (un tocco elenca i profili, una pressione lunga apre Impostazioni > Obiettivo). Studio e Minimal hanno invece un tasto DCP nella riga Fn (Fn > MODIFICA lo sposta o lo nasconde); Original posiziona un elemento DCP.",
  "Tap again for the next variant": "Tocca di nuovo per la variante successiva",
  "A tap on the lens in use steps through its variants (1x DCG, 50MP, ISZ...) instead of opening the list.": "Un tocco sull'obiettivo in uso passa tra le sue varianti (1x DCG, 50MP, ISZ...) invece di aprire l'elenco.",
  "Full screen": "Schermo intero",
@@ -1794,5 +1794,6 @@
  "frames": "fotogrammi",
  "Controls over the picture": "Comandi sopra l'immagine",
  "Backing": "Sfondo",
- "How dark the backing behind the controls is where the picture runs under them (16:9 video, 3:2 and 16:9 photos). 0% is fully transparent.": "Quanto è scuro lo sfondo dietro i comandi dove l'immagine passa sotto (video 16:9, foto 3:2 e 16:9). 0% è del tutto trasparente."
+ "How dark the backing behind the controls is where the picture runs under them (16:9 video, 3:2 and 16:9 photos). 0% is fully transparent.": "Quanto è scuro lo sfondo dietro i comandi dove l'immagine passa sotto (video 16:9, foto 3:2 e 16:9). 0% è del tutto trasparente.",
+ "Own settings for": "Impostazioni proprie per"
 }

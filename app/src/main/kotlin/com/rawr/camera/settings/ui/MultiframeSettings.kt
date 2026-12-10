@@ -1,5 +1,6 @@
 package com.rawr.camera.settings.ui
 
+import com.rawr.camera.i18n.tr
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -33,7 +34,7 @@ internal fun MultiframeSettings(state: SettingsUiState, dispatch: SettingsDispat
                     "Switch lenses on the capture screen to set up another one."
             ) {
                 SettingsSwitchRow(
-                    title = "Own settings for $lensId",
+                    title = "${tr("Own settings for")} $lensId",
                     checked = ownTuning,
                     enabled = enabled
                 ) { dispatch.invoke(SetMultiframeLensOverride(it)) }

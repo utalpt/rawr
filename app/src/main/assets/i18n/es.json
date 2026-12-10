@@ -1740,7 +1740,7 @@
  "Custom colours": "Colores personalizados",
  "Tap a colour to enter its hex value (RRGGBB). Studio and Minimal use the accent; the others are Classic's.": "Toca un color para escribir su valor hex (RRGGBB). Studio y Minimal usan el acento; los demás son de Classic.",
  "Reset to EMBER": "Restablecer EMBER",
- "Classic: the DCP profile shortcut beside the lens selector. Studio and Minimal have a DCP key in the Fn row instead (Fn > EDIT moves or hides it); Original places a DCP element.": "Classic: el atajo del perfil DCP junto al selector de lentes. Studio y Minimal tienen en su lugar una tecla DCP en la fila de Fn (Fn > EDITAR la mueve u oculta); Original coloca un elemento DCP.",
+ "Classic: a DCP key in the top bar with the lens's profile (a tap lists the profiles, a long press opens Settings > Lens). Studio and Minimal have a DCP key in the Fn row instead (Fn > EDIT moves or hides it); Original places a DCP element.": "Classic: una tecla DCP en la barra superior con el perfil de la lente (un toque lista los perfiles, una pulsación larga abre Ajustes > Lente). Studio y Minimal tienen en su lugar una tecla DCP en la fila de Fn (Fn > EDITAR la mueve u oculta); Original coloca un elemento DCP.",
  "Tap again for the next variant": "Tocar de nuevo para la siguiente variante",
  "A tap on the lens in use steps through its variants (1x DCG, 50MP, ISZ...) instead of opening the list.": "Un toque en la lente en uso pasa por sus variantes (1x DCG, 50MP, ISZ...) en lugar de abrir la lista.",
  "Full screen": "Pantalla completa",
@@ -1794,5 +1794,6 @@
  "frames": "fotogramas",
  "Controls over the picture": "Controles sobre la imagen",
  "Backing": "Fondo",
- "How dark the backing behind the controls is where the picture runs under them (16:9 video, 3:2 and 16:9 photos). 0% is fully transparent.": "Qué tan oscuro es el fondo tras los controles donde la imagen pasa por debajo (vídeo 16:9, fotos 3:2 y 16:9). 0% es totalmente transparente."
+ "How dark the backing behind the controls is where the picture runs under them (16:9 video, 3:2 and 16:9 photos). 0% is fully transparent.": "Qué tan oscuro es el fondo tras los controles donde la imagen pasa por debajo (vídeo 16:9, fotos 3:2 y 16:9). 0% es totalmente transparente.",
+ "Own settings for": "Ajustes propios para"
 }

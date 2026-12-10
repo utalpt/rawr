@@ -119,6 +119,8 @@ internal fun DockTrayView(modifier: Modifier = Modifier) {
 internal object DockDcp {
     var current by mutableStateOf<com.rawr.camera.model.DcpQuickState?>(null)
     var select: (String?) -> Unit = {}
+    /** Classic: Settings > Display & Control > DCP Quick Select is on (the DCP key in the top bar). */
+    var classicKey by mutableStateOf(false)
 
     /** The key's value: the profile's first word, at most 8 letters ("DEFAULT" for the camera's own). */
     fun shortName(name: String?): String =

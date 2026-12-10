@@ -77,6 +77,8 @@ internal fun ClassicCaptureLayout(
     androidx.compose.runtime.SideEffect {
         DockDcp.current = quick.dcps.firstOrNull { it.lensId == state.selectedLensId }
         DockDcp.select = { file -> onQuickEvent(CaptureQuickEvent.SelectDcp(state.selectedLensId, file)) }
+        // Classic: the DCP key in the top bar (Paulo, Dec 10: the shortcut beside the lenses cut the Front key there too).
+        DockDcp.classicKey = quick.showDcpQuickSelect && !DockLayout.on
     }
     val compactControls = isVideo || DockLayout.effectiveLayout(state.captureLayout) == CaptureControlLayout.Compact
     // 16:9 viewfinders run past the photo frame and behind the shutter
@@ -422,7 +424,7 @@ internal fun ClassicCaptureLayout(
                                     onOpenFilmSimSettings = onOpenFilmSimSettings,
                                     onOpenMultiframeSettings = onOpenMultiframeSettings,
                                     onOpenLensSettings = onOpenLensSettings,
-                                    dcp = quick.dcps.takeIf { quick.showDcpQuickSelect && !DockLayout.on }?.firstOrNull { it.lensId == state.selectedLensId },
+                                    dcp = null,
                                     onSelectDcp = { file -> onQuickEvent(CaptureQuickEvent.SelectDcp(state.selectedLensId, file)) },
                                     videoControls = videoControls,
                                     onToggleVideoRecording = onToggleVideoRecording,
@@ -467,7 +469,7 @@ internal fun ClassicCaptureLayout(
                             onOpenFilmSimSettings = onOpenFilmSimSettings,
                             onOpenMultiframeSettings = onOpenMultiframeSettings,
                             onOpenLensSettings = onOpenLensSettings,
-                            dcp = quick.dcps.takeIf { quick.showDcpQuickSelect && !DockLayout.on }?.firstOrNull { it.lensId == state.selectedLensId },
+                            dcp = null,
                             onSelectDcp = { file -> onQuickEvent(CaptureQuickEvent.SelectDcp(state.selectedLensId, file)) },
                             videoControls = videoControls,
                             onToggleVideoRecording = onToggleVideoRecording,

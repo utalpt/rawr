@@ -1740,7 +1740,7 @@
  "Custom colours": "Własne kolory",
  "Tap a colour to enter its hex value (RRGGBB). Studio and Minimal use the accent; the others are Classic's.": "Dotknij koloru, aby wpisać wartość hex (RRGGBB). Studio i Minimal używają akcentu; pozostałe są dla Classic.",
  "Reset to EMBER": "Przywróć EMBER",
- "Classic: the DCP profile shortcut beside the lens selector. Studio and Minimal have a DCP key in the Fn row instead (Fn > EDIT moves or hides it); Original places a DCP element.": "Classic: skrót profilu DCP obok wyboru obiektywu. Studio i Minimal mają zamiast tego klawisz DCP w wierszu Fn (Fn > EDYTUJ przenosi go lub ukrywa); Original umieszcza element DCP.",
+ "Classic: a DCP key in the top bar with the lens's profile (a tap lists the profiles, a long press opens Settings > Lens). Studio and Minimal have a DCP key in the Fn row instead (Fn > EDIT moves or hides it); Original places a DCP element.": "Classic: klawisz DCP na górnym pasku z profilem obiektywu (dotknięcie pokazuje profile, długie naciśnięcie otwiera Ustawienia > Obiektyw). Studio i Minimal mają zamiast tego klawisz DCP w wierszu Fn (Fn > EDYTUJ przenosi go lub ukrywa); Original umieszcza element DCP.",
  "Tap again for the next variant": "Ponowne dotknięcie: następny wariant",
  "A tap on the lens in use steps through its variants (1x DCG, 50MP, ISZ...) instead of opening the list.": "Dotknięcie używanego obiektywu przechodzi przez jego warianty (1x DCG, 50MP, ISZ...) zamiast otwierać listę.",
  "Full screen": "Pełny ekran",
@@ -1794,5 +1794,6 @@
  "frames": "klatek",
  "Controls over the picture": "Elementy na obrazie",
  "Backing": "Tło",
- "How dark the backing behind the controls is where the picture runs under them (16:9 video, 3:2 and 16:9 photos). 0% is fully transparent.": "Jak ciemne jest tło pod elementami sterowania tam, gdzie obraz przechodzi pod nimi (wideo 16:9, zdjęcia 3:2 i 16:9). 0% to pełna przezroczystość."
+ "How dark the backing behind the controls is where the picture runs under them (16:9 video, 3:2 and 16:9 photos). 0% is fully transparent.": "Jak ciemne jest tło pod elementami sterowania tam, gdzie obraz przechodzi pod nimi (wideo 16:9, zdjęcia 3:2 i 16:9). 0% to pełna przezroczystość.",
+ "Own settings for": "Własne ustawienia dla"
 }

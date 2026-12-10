@@ -381,6 +381,51 @@ internal fun CaptureTopBar(
                 TopBarGlyph(Icons.Outlined.Thermostat, "WB", 22.dp, o)
             }
         }
+        // Rawr 17U fork, Classic: the DCP key, in place of the shortcut beside the lenses that cut the Front key (Paulo,
+        // Dec 10). It shows the lens's profile; a tap lists the profiles, a long press opens Settings > Lens.
+        if (!DockLayout.on && DockDcp.classicKey) DockDcp.current?.takeIf { it.profiles.isNotEmpty() }?.let { dcp ->
+            cell("dcp") {
+                var expanded by androidx.compose.runtime.remember(dcp.lensId) { androidx.compose.runtime.mutableStateOf(false) }
+                val selected = dcp.profiles.firstOrNull { it.file == dcp.selectedFile }
+                val tint = if (selected != null) CaptureColors.Accent else CaptureColors.Muted
+                Box {
+                    Column(
+                        Modifier.uprightInLandscape(o)
+                            .testTag(CaptureTestTags.DCP_PROFILE)
+                            .semantics { contentDescription = "DCP profile: ${selected?.name ?: "Default"}. Tap to choose." }
+                            .captureCombinedClickable(
+                                shape = CapturePalette.shape(),
+                                onLongClickLabel = "DCP settings",
+                                onLongClick = {
+                                    haptics.longPress()
+                                    dockContext.startActivity(com.rawr.camera.settings.SettingsActivity.openIntent(
+                                        dockContext, com.rawr.camera.settings.model.SettingsSection.Lens))
+                                }
+                            ) { haptics.selection(); expanded = true }
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text("DCP", color = tint, fontFamily = CaptureMono, fontSize = 15.sp, lineHeight = 16.sp,
+                            fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text(DockDcp.shortName(selected?.name), color = tint, fontFamily = CaptureMono, fontSize = 8.sp,
+                            lineHeight = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
+                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                        (listOf(null to "Camera default") + dcp.profiles.map { it.file to it.name }).forEach { (file, name) ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(tr(name), color = if (file == dcp.selectedFile) CaptureColors.Accent
+                                        else MaterialTheme.colorScheme.onSurface,
+                                        fontFamily = CaptureMono, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                                },
+                                modifier = Modifier.testTag(CaptureTestTags.dcpOption(file)),
+                                onClick = { expanded = false; haptics.selection(); DockDcp.select(file) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
         if (dockSplit) {
             cell("peaking") { dockPeaking() }
             cell("scope") { dockWave() }

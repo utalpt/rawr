@@ -2119,7 +2119,7 @@
  "Custom colours": "নিজের রং",
  "Tap a colour to enter its hex value (RRGGBB). Studio and Minimal use the accent; the others are Classic's.": "hex মান (RRGGBB) লিখতে একটি রঙে ট্যাপ করুন। Studio আর Minimal অ্যাকসেন্ট ব্যবহার করে; বাকিগুলো Classic-এর জন্য।",
  "Reset to EMBER": "EMBER-এ রিসেট",
- "Classic: the DCP profile shortcut beside the lens selector. Studio and Minimal have a DCP key in the Fn row instead (Fn > EDIT moves or hides it); Original places a DCP element.": "Classic: লেন্স সিলেক্টরের পাশে DCP প্রোফাইলের শর্টকাট। Studio আর Minimal-এ এর বদলে Fn সারিতে একটি DCP কী আছে (Fn > এডিট একে সরায় বা লুকায়); Original-এ একটি DCP উপাদান বসানো হয়।",
+ "Classic: a DCP key in the top bar with the lens's profile (a tap lists the profiles, a long press opens Settings > Lens). Studio and Minimal have a DCP key in the Fn row instead (Fn > EDIT moves or hides it); Original places a DCP element.": "Classic: উপরের বারে লেন্সের প্রোফাইলসহ একটি DCP কী (একবার ছুঁলে প্রোফাইলের তালিকা, দীর্ঘ চাপে সেটিংস > লেন্স খোলে)। Studio আর Minimal-এ এর বদলে Fn সারিতে একটি DCP কী আছে (Fn > এডিট একে সরায় বা লুকায়); Original-এ একটি DCP উপাদান বসানো হয়।",
  "Tap again for the next variant": "পরের ভ্যারিয়েন্টের জন্য আবার ট্যাপ",
  "A tap on the lens in use steps through its variants (1x DCG, 50MP, ISZ...) instead of opening the list.": "ব্যবহৃত লেন্সে ট্যাপ করলে তালিকা না খুলে এর ভ্যারিয়েন্টগুলো (1x DCG, 50MP, ISZ...) পরপর আসে।",
  "Full screen": "পূর্ণ স্ক্রিন",
@@ -2173,5 +2173,6 @@
  "frames": "ফ্রেম",
  "Controls over the picture": "ছবির উপরে নিয়ন্ত্রণ",
  "Backing": "পটভূমি",
- "How dark the backing behind the controls is where the picture runs under them (16:9 video, 3:2 and 16:9 photos). 0% is fully transparent.": "ছবি যেখানে নিয়ন্ত্রণের নিচ দিয়ে যায় সেখানে পেছনের পটভূমি কতটা গাঢ় (16:9 ভিডিও, 3:2 ও 16:9 ছবি)। 0% মানে সম্পূর্ণ স্বচ্ছ।"
+ "How dark the backing behind the controls is where the picture runs under them (16:9 video, 3:2 and 16:9 photos). 0% is fully transparent.": "ছবি যেখানে নিয়ন্ত্রণের নিচ দিয়ে যায় সেখানে পেছনের পটভূমি কতটা গাঢ় (16:9 ভিডিও, 3:2 ও 16:9 ছবি)। 0% মানে সম্পূর্ণ স্বচ্ছ।",
+ "Own settings for": "নিজস্ব সেটিংস:"
 }

@@ -1740,7 +1740,7 @@
  "Custom colours": "Couleurs personnalisées",
  "Tap a colour to enter its hex value (RRGGBB). Studio and Minimal use the accent; the others are Classic's.": "Touchez une couleur pour saisir sa valeur hex (RRGGBB). Studio et Minimal utilisent l'accent ; les autres sont celles de Classic.",
  "Reset to EMBER": "Réinitialiser EMBER",
- "Classic: the DCP profile shortcut beside the lens selector. Studio and Minimal have a DCP key in the Fn row instead (Fn > EDIT moves or hides it); Original places a DCP element.": "Classic : le raccourci du profil DCP à côté du sélecteur d'objectif. Studio et Minimal ont à la place une touche DCP dans la rangée Fn (Fn > ÉDITER la déplace ou la masque) ; Original place un élément DCP.",
+ "Classic: a DCP key in the top bar with the lens's profile (a tap lists the profiles, a long press opens Settings > Lens). Studio and Minimal have a DCP key in the Fn row instead (Fn > EDIT moves or hides it); Original places a DCP element.": "Classic : une touche DCP dans la barre du haut avec le profil de l'objectif (un appui liste les profils, un appui long ouvre Réglages > Objectif). Studio et Minimal ont à la place une touche DCP dans la rangée Fn (Fn > ÉDITER la déplace ou la masque) ; Original place un élément DCP.",
  "Tap again for the next variant": "Toucher à nouveau pour la variante suivante",
  "A tap on the lens in use steps through its variants (1x DCG, 50MP, ISZ...) instead of opening the list.": "Un toucher sur l'objectif utilisé passe d'une variante à l'autre (1x DCG, 50MP, ISZ...) au lieu d'ouvrir la liste.",
  "Full screen": "Plein écran",
@@ -1794,5 +1794,6 @@
  "frames": "images",
  "Controls over the picture": "Commandes sur l'image",
  "Backing": "Fond",
- "How dark the backing behind the controls is where the picture runs under them (16:9 video, 3:2 and 16:9 photos). 0% is fully transparent.": "Opacité du fond derrière les commandes là où l'image passe dessous (vidéo 16:9, photos 3:2 et 16:9). 0 % est entièrement transparent."
+ "How dark the backing behind the controls is where the picture runs under them (16:9 video, 3:2 and 16:9 photos). 0% is fully transparent.": "Opacité du fond derrière les commandes là où l'image passe dessous (vidéo 16:9, photos 3:2 et 16:9). 0 % est entièrement transparent.",
+ "Own settings for": "Réglages propres pour"
 }

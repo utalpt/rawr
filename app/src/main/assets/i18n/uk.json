@@ -1740,7 +1740,7 @@
  "Custom colours": "Власні кольори",
  "Tap a colour to enter its hex value (RRGGBB). Studio and Minimal use the accent; the others are Classic's.": "Натисніть на колір, щоб ввести hex (RRGGBB). Studio і Minimal використовують акцент; решта — для Classic.",
  "Reset to EMBER": "Скинути на EMBER",
- "Classic: the DCP profile shortcut beside the lens selector. Studio and Minimal have a DCP key in the Fn row instead (Fn > EDIT moves or hides it); Original places a DCP element.": "Classic: ярлик профілю DCP біля вибору об'єктива. У Studio і Minimal замість нього кнопка DCP у рядку Fn (Fn > ЗМІНИТИ переміщує або ховає її); в Original ставиться елемент DCP.",
+ "Classic: a DCP key in the top bar with the lens's profile (a tap lists the profiles, a long press opens Settings > Lens). Studio and Minimal have a DCP key in the Fn row instead (Fn > EDIT moves or hides it); Original places a DCP element.": "Classic: кнопка DCP у верхній панелі з профілем об'єктива (натискання показує профілі, довге натискання відкриває Налаштування > Об'єктив). У Studio і Minimal замість нього кнопка DCP у рядку Fn (Fn > ЗМІНИТИ переміщує або ховає її); в Original ставиться елемент DCP.",
  "Tap again for the next variant": "Повторне натискання — наступний варіант",
  "A tap on the lens in use steps through its variants (1x DCG, 50MP, ISZ...) instead of opening the list.": "Натискання на поточний об'єктив перебирає його варіанти (1x DCG, 50MP, ISZ...) замість відкриття списку.",
  "Full screen": "Повний екран",
@@ -1794,5 +1794,6 @@
  "frames": "кадрів",
  "Controls over the picture": "Елементи поверх кадру",
  "Backing": "Підкладка",
- "How dark the backing behind the controls is where the picture runs under them (16:9 video, 3:2 and 16:9 photos). 0% is fully transparent.": "Наскільки темна підкладка під елементами керування там, де кадр проходить під ними (відео 16:9, фото 3:2 і 16:9). 0% — повністю прозора."
+ "How dark the backing behind the controls is where the picture runs under them (16:9 video, 3:2 and 16:9 photos). 0% is fully transparent.": "Наскільки темна підкладка під елементами керування там, де кадр проходить під ними (відео 16:9, фото 3:2 і 16:9). 0% — повністю прозора.",
+ "Own settings for": "Власні налаштування для"
 }
