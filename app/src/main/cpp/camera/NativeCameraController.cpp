@@ -1322,6 +1322,8 @@ struct NativeCameraController::Impl final : CameraEventSink {
         control.capabilities.keepTemplateEntries = workarounds.keepTemplateEntries;
         control.capabilities.faceAfSteering = !control.capabilities.tapAfHoldsUntilNextTap;
         control.capabilities.dngOnly = photoOutputDngOnly(route);
+        control.capabilities.wideRaw = route.stream.width > 0 && route.stream.height > 0 &&
+                                       route.stream.width * 9u >= route.stream.height * 15u;
         control.capabilities.frameRate = route.frameRate;
         control.capabilities.minimalRequestDefaults = route.requestDefaults == RequestDefaults::Minimal;
         if (workarounds.noTapFocus) {

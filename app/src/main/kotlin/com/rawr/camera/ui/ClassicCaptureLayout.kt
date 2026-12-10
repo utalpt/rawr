@@ -92,6 +92,9 @@ internal fun ClassicCaptureLayout(
     val photoBleedRatio: Float? = if (isVideo) null else when (state.photoAspect) {
         com.rawr.camera.model.PhotoAspect.ThreeTwo -> 2f / 3f
         com.rawr.camera.model.PhotoAspect.SixteenNine -> 9f / 16f
+        // A lens that streams a 16:9 RAW (Front DAG): its Full photo is 16:9, framed full width, not pillarboxed
+        // inside the 3:4 box (Paulo, Dec 10).
+        com.rawr.camera.model.PhotoAspect.Native -> if (state.capabilities.wideRaw) 9f / 16f else null
         else -> null
     }
     val bleedRatio: Float? = if (videoBleed) 9f / 16f else photoBleedRatio
