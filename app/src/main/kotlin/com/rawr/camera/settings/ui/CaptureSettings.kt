@@ -1,5 +1,6 @@
 package com.rawr.camera.settings.ui
 
+import com.rawr.camera.i18n.tr
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -54,7 +55,7 @@ internal fun CaptureSettings(state: SettingsUiState, dispatch: SettingsDispatch)
                 checked = state.values.experimentalMultiframeEnabled,
                 value =
                     if (state.values.experimentalMultiframeEnabled) {
-                        state.values.activeMultiframeTuning.mergeAlgorithm.label
+                        "${tr(state.values.activeMultiframeTuning.mergeAlgorithm.label)} · ${state.values.activeMultiframeTuning.maxFrames} ${tr("frames")}"
                     } else {
                         "Off"
                     },

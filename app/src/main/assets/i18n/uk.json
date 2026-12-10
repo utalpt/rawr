@@ -1790,5 +1790,9 @@
  "Lens profile values for the 50 MP modes": "Значення профілів об'єктивів для режимів 50 МП",
  "Turkish": "Турецька",
  "Bengali": "Бенгальська",
- "Russian (polished)": "Російська (вичитана)"
+ "Russian (polished)": "Російська (вичитана)",
+ "frames": "кадрів",
+ "Controls over the picture": "Елементи поверх кадру",
+ "Backing": "Підкладка",
+ "How dark the backing behind the controls is where the picture runs under them (16:9 video, 3:2 and 16:9 photos). 0% is fully transparent.": "Наскільки темна підкладка під елементами керування там, де кадр проходить під ними (відео 16:9, фото 3:2 і 16:9). 0% — повністю прозора."
 }

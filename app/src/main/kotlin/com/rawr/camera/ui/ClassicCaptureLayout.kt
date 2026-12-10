@@ -495,7 +495,7 @@ internal fun ClassicCaptureLayout(
                             // options that are not in the bar above) opens over the picture's foot, above the values.
                             Column(
                                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().occupies("foot").then(
-                                    if (dockTop && bleedRatio != null && !cleanRecording) Modifier.background(Color.Black.copy(alpha = .55f))
+                                    if (dockTop && bleedRatio != null && !cleanRecording) Modifier.background(Color.Black.copy(alpha = DockLayout.backingAlpha(.55f)))
                                     else Modifier
                                 )
                             ) {
@@ -506,7 +506,7 @@ internal fun ClassicCaptureLayout(
                             if (dockTop && DockLayout.fnOpen && !cleanRecording && !panelOpen) {
                                 CaptureTopBar(state, dispatch, onOpenSettings, videoLocked = videoLocked,
                                     vfControlsHidden = quick.anyVfControlHidden,
-                                    background = Color.Black.copy(alpha = .6f), dockPart = 2)
+                                    background = Color.Black.copy(alpha = if (bleedRatio != null) DockLayout.backingAlpha(.6f) else .6f), dockPart = 2)
                             }
                             ViewfinderBottomSlot(
                                 state = state,

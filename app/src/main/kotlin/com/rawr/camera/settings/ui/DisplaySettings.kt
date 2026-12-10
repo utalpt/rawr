@@ -335,6 +335,23 @@ internal fun ControlStyleSettings(state: SettingsUiState, dispatch: SettingsDisp
                     }
                 )
             }
+            // Rawr 17U fork (iG0Lka_ru on Telegram, Dec 10): how dark the controls' backing is over the picture.
+            SettingsGroup(title = "Controls over the picture") {
+                StandaloneNumericSliderRow(
+                    identity = "dock_backing",
+                    label = "Backing",
+                    supportingText = "How dark the backing behind the controls is where the picture runs under them " +
+                        "(16:9 video, 3:2 and 16:9 photos). 0% is fully transparent.",
+                    minimum = 0f,
+                    maximum = 100f,
+                    step = 5f,
+                    decimals = 0,
+                    value = dock.backing * 100f,
+                    defaultValue = com.rawr.camera.ui.DockLayout.BACKING_DEFAULT * 100f,
+                    unit = "%",
+                    onValueChange = { dock.setBacking(layoutContext, it / 100f) }
+                )
+            }
         }
         if (dock.style == 2) ClassicLayoutGroups(state, dispatch)
         ExposureMemoryGroup()

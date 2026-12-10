@@ -1802,5 +1802,9 @@
  "Lens profile values for the 50 MP modes": "Valores dos perfis de lente para os modos de 50 MP",
  "Turkish": "Turco",
  "Bengali": "Bengali",
- "Russian (polished)": "Russo (revisto)"
+ "Russian (polished)": "Russo (revisto)",
+ "frames": "fotogramas",
+ "Controls over the picture": "Controlos sobre a imagem",
+ "Backing": "Fundo",
+ "How dark the backing behind the controls is where the picture runs under them (16:9 video, 3:2 and 16:9 photos). 0% is fully transparent.": "Quão escuro é o fundo atrás dos controlos onde a imagem passa por baixo deles (vídeo 16:9, fotos 3:2 e 16:9). 0% é totalmente transparente."
 }

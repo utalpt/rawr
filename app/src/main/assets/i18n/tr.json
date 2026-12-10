@@ -2169,5 +2169,9 @@
  "Lens profile values for the 50 MP modes": "50 MP modları için lens profili değerleri",
  "Turkish": "Türkçe",
  "Bengali": "Bengalce",
- "Russian (polished)": "Rusça (düzeltildi)"
+ "Russian (polished)": "Rusça (düzeltildi)",
+ "frames": "kare",
+ "Controls over the picture": "Görüntü üzerindeki kontroller",
+ "Backing": "Arka plan",
+ "How dark the backing behind the controls is where the picture runs under them (16:9 video, 3:2 and 16:9 photos). 0% is fully transparent.": "Görüntünün altından geçtiği yerde kontrollerin arkasındaki zeminin ne kadar koyu olduğu (16:9 video, 3:2 ve 16:9 fotoğraflar). %0 tamamen saydamdır."
 }

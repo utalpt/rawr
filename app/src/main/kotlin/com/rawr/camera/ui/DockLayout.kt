@@ -118,6 +118,7 @@ object DockLayout {
         minimalState.value = prefs.getBoolean("minimal", false)
         edUiState.value = prefs.getBoolean("ed_ui", false)
         reliefState.value = prefs.getBoolean("relief", true)
+        backingState.value = prefs.getFloat("backing", BACKING_DEFAULT)
         fullState.value = prefs.getBoolean("fullscreen", true)
         setupState.value = prefs.getBoolean("setup_done", false)
         prefs.getStringSet("pins_photo", null)?.let { photoPins.value = it.toSet() }
@@ -309,6 +310,21 @@ object DockLayout {
         reliefState.value = value
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("relief", value).apply()
     }
+
+    // Rawr 17U fork (iG0Lka_ru on Telegram, Dec 10: the controls under the picture too dark over it): how dark the
+    // backing behind the controls is where the picture runs under them (16:9 video, 3:2 and 16:9 photos), 0 to 1;
+    // 0.55 as it was. Studio and Minimal (Classic has none there).
+    const val BACKING_DEFAULT = .55f
+    private val backingState = mutableStateOf(BACKING_DEFAULT)
+    val backing: Float get() = backingState.value
+
+    fun setBacking(context: Context, value: Float) {
+        backingState.value = value.coerceIn(0f, 1f)
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putFloat("backing", backingState.value).apply()
+    }
+
+    /** A backing that was [base] at the default, scaled to the chosen darkness. */
+    fun backingAlpha(base: Float): Float = (base * backing / BACKING_DEFAULT).coerceIn(0f, 1f)
 
     // Rawr 17U fork: the accent (marks, dots, the Fn disc, the text of what is in use) is the theme's, shared with
     // the previous layout (Settings > Layout > Colours); the tone of its own it had is gone.
