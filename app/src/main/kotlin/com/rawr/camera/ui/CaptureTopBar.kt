@@ -407,8 +407,11 @@ internal fun CaptureTopBar(
                     ) {
                         Text("DCP", color = tint, fontFamily = CaptureMono, fontSize = 12.sp, lineHeight = 14.sp,
                             fontWeight = FontWeight.Bold, maxLines = 1)
-                        Text(DockDcp.shortName(selected?.name), color = tint, fontFamily = CaptureMono, fontSize = 8.sp,
-                            lineHeight = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        // Video's top bar has more keys, so a longer name gets a smaller size ("ADOBE" showed "ADOB").
+                        val profileName = DockDcp.shortName(selected?.name)
+                        Text(profileName, color = tint, fontFamily = CaptureMono,
+                            fontSize = if (profileName.length > 4) 7.sp else 8.sp,
+                            lineHeight = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
                     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                         (listOf(null to "Camera default") + dcp.profiles.map { it.file to it.name }).forEach { (file, name) ->
