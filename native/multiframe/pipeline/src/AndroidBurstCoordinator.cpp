@@ -567,6 +567,7 @@ void AndroidBurstCoordinator::concealHotPixels(const std::vector<BurstFrame>& fr
         std::int32_t w, h, maxCount;
         float alpha, beta, ratio, sigmas;
         std::int32_t leak;
+        std::int32_t single;
     } dpc{};
     const auto& n0 = frames.front().parameters.normalization;
     for (int i = 0; i < 4; ++i) dpc.black[i] = n0.blackByPhase[std::size_t(i)];
@@ -620,6 +621,11 @@ void AndroidBurstCoordinator::concealHotPixels(const std::vector<BurstFrame>& fr
             detect(frames.front(), middle);
             detect(middle, frames.back());
         }
+        // Rawr 17U fork (hot12): and the reference alone with the single-frame rule, for defects lit only in it (they
+        // pass straight into the merged picture: HDR+ B left 44 visible dots at 1x, 1/4 s, ISO 800).
+        dpc.single = 1;
+        detect(frames[ref], frames[ref]);
+        dpc.single = 0;
         computeBarrier(VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT);
         for (const auto& f : frames)
             executor_.record(command_, ShaderId::RxHotConceal,
