@@ -232,6 +232,7 @@ void SessionEngine::setPersistentEngineEnabled(bool enabled) {
     LOGI("PERSISTENT_ENGINE enabled=%s", enabled ? "true" : "false");
 }
 uint32_t SessionEngine::prepareExperimentalMultiframe(uint32_t maxFrames, uint32_t longFrames, bool rextureLongFrame) {
+    LOGI("MULTIFRAME_PREPARE maxFrames=%u longFrames=%u rextureLong=%d", maxFrames, longFrames, rextureLongFrame ? 1 : 0);
     // HDR+ Bracketed: when the shutter/gain limits would leave the long
     // frames too dark to help (they would be skipped), freeze their slots as
     // burst frames instead. Checked outside mu_ like other camera calls.
@@ -361,7 +362,12 @@ uint32_t SessionEngine::prepareFlashBurst(uint32_t maxFrames) {
         collector = capture_.multiframe().armLongExposureBurst(
             std::min<uint32_t>(maxFrames, capture::kMaxBurstFrames));  // the ring's free slots cap it further
     }
-    if (!collector) return 0u;
+    if (!collector) {
+        LOGW("MULTIFRAME_FLASH_BURST_NOT_ARMED maxFrames=%u", maxFrames);
+        return 0u;
+    }
+    LOGI("MULTIFRAME_FLASH_BURST_ARMED request=%llu expected=%u", static_cast<unsigned long long>(collector->requestId()),
+         collector->expected());
     const auto requestId = collector->requestId();
     const auto abandon = [&] {
         std::lock_guard<std::mutex> lock(mu_);

@@ -239,6 +239,7 @@ class StillCaptureCoordinator(
         if (BuildConfig.DEBUG) Log.i(TAG, "CAPTURE_TIMING stage=acquire event=end token=${input.requestedAtNs} frames=$multiframeFrames " +
             "wallMs=${(android.os.SystemClock.elapsedRealtimeNanos() - acquireStartedNs) / 1e6}")
         val multiframe = multiframeFrames >= 2
+        Log.i(TAG, "CAPTURE_MULTIFRAME enabled=${current.experimentalMultiframeEnabled} frames=$multiframeFrames")
         // File names count every merged frame, including HDR+ Bracketed's post-shutter dark frames.
         // A burst longer than requested already holds the long frames' slots (skipped).
         val postShutterFrames =
