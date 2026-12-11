@@ -55,6 +55,7 @@ object CaptureTestTags {
     const val WB_PANEL = "capture_wb_panel"
     const val WB_SENSOR = "capture_wb_sensor"
     const val MONITOR_PANEL = "capture_monitor_panel"
+    const val WB_PICK_HINT = "capture_wb_pick_hint"
     const val EXPOSURE_MONITOR = "capture_exposure_monitor"
     const val COMPACT_PARAM_ROW = "capture_compact_param_row"
     const val COMPACT_WB = "capture_compact_wb"
