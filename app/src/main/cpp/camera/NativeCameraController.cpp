@@ -867,13 +867,16 @@ struct NativeCameraController::Impl final : CameraEventSink {
             control.flashSequence = false;
             return false;
         }
-        // A merged burst keeps the camera's flash exposure but caps the frame time at 1/60 s through the frame rate
-        // range: its own pick for a far scene is a slow shutter (handshake blur), and the merge cleans the noise.
+        // A merged burst keeps the camera's flash exposure but caps the frame time through the frame rate range: its
+        // own pick for a far scene is a slow shutter (handshake blur), and the merge cleans the noise. Ed's #202 asks
+        // 60 fps (1/60 s); Rawr 17U fork: on the 17 Ultra a 60 fps request moves the main sensor to its 4096x2560
+        // 60 fps mode, so the 4096x3072 frames came with their last 512 rows empty (a black band on the merged photo).
+        // 30 fps keeps the viewfinder's sensor mode (frame time capped at 1/30 s).
         const bool fastBurst = count > 1;
         const auto stillIntent = [fastBurst](CameraRequest* r) {
             const uint8_t intent = ACAMERA_CONTROL_CAPTURE_INTENT_STILL_CAPTURE;
             if (fastBurst) {
-                const int32_t fps[2] = {60, 60};
+                const int32_t fps[2] = {30, 30};
                 (void)r->setI32(ACAMERA_CONTROL_AE_TARGET_FPS_RANGE, 2, fps);
             }
             return r->setU8(ACAMERA_CONTROL_CAPTURE_INTENT, 1, &intent) == ACAMERA_OK;
