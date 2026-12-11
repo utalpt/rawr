@@ -619,19 +619,23 @@ internal fun MonitoringPalette(
 ) {
     PanelShell("Monitoring", CaptureTestTags.MONITOR_PANEL, onClose, modifier) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            // Scope and its style are one control: Off / Luma / RGB, so the style is never detached from the waveform.
+            // Scope and its style are one control: Off / Luma / RGB / Parade, so the style is never detached from the waveform.
             val waveformOn = ScopeType.Waveform in state.activeScopes
             SegmentedRow(
-                "waveform", "Waveform", listOf("Off", "Luma", "RGB"),
-                if (!waveformOn) 0 else if (state.waveformMode == WaveformMode.Luma) 1 else 2, true
+                "waveform", "Waveform", listOf("Off", "Luma", "RGB", "Parade"),
+                if (!waveformOn) 0 else when (state.waveformMode) {
+                    WaveformMode.Luma -> 1
+                    WaveformMode.RgbOverlay -> 2
+                    WaveformMode.RgbParade -> 3
+                }, true
             ) { choice ->
                 if ((choice != 0) != waveformOn) dispatch(ToggleScope(ScopeType.Waveform))
-                val wanted = if (choice == 2) WaveformMode.RgbOverlay else WaveformMode.Luma
-                // Rawr 17U fork: the toggle cycles Luma -> RGB -> Parade here, so step as many times as it takes.
-                if (choice != 0 && !(choice == 2 && state.waveformMode == WaveformMode.RgbParade)) {
-                    val order = listOf(WaveformMode.Luma, WaveformMode.RgbOverlay, WaveformMode.RgbParade)
-                    repeat((order.indexOf(wanted) - order.indexOf(state.waveformMode) + 3) % 3) { dispatch(ToggleWaveformMode) }
+                val wanted = when (choice) {
+                    2 -> WaveformMode.RgbOverlay
+                    3 -> WaveformMode.RgbParade
+                    else -> WaveformMode.Luma
                 }
+                if (choice != 0 && wanted != state.waveformMode) dispatch(SetWaveformMode(wanted))
             }
             SegmentedRow(
                 "vectorscope", "Vectorscope", listOf("Off", "On"),

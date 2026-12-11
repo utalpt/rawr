@@ -213,6 +213,7 @@ object CaptureReducer {
                     }
             )
         }
+        is SetWaveformMode -> state.copy(waveformMode = action.mode)
 
         is ToggleScopeExpanded -> {
             if (action.scope in state.activeScopes) {
