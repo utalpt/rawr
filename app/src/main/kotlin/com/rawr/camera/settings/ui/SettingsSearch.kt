@@ -43,8 +43,20 @@ internal data class SettingsSearchEntry(
 internal val settingsSearchEntries: List<SettingsSearchEntry> by lazy {
     SettingsSearchIndexData.ENTRIES.mapNotNull { row ->
         val section = SettingsSection.entries.firstOrNull { it.name == row[1] } ?: return@mapNotNull null
+        if (!shownOnThisPhone(row[0])) return@mapNotNull null
         SettingsSearchEntry(title = row[0], section = section, path = row[2], isPage = row[0] == section.title)
     }
+}
+
+/**
+ * Rows the settings pages show only on some phones: the build-time index lists them always, so a search found a row
+ * that was not there and highlighted its neighbour (Follow System Shutter Rule, shown only where the system asks for
+ * the shutter sound).
+ */
+private fun shownOnThisPhone(title: String): Boolean = when (title) {
+    "Follow System Shutter Rule" ->
+        runCatching { com.rawr.camera.integration.CameraSounds.requiredBySystem() }.getOrDefault(true)
+    else -> true
 }
 
 /**
