@@ -125,7 +125,6 @@
             android:name=".CameraIntentActivity"
             android:exported="true"
             android:excludeFromRecents="true"
-            android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <intent-filter>
                 <action android:name="android.media.action.STILL_IMAGE_CAMERA" />
