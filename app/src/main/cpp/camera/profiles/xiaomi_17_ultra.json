@@ -312,7 +312,8 @@
           "height": 6144,
           "useCase": 524547,
           "buffers": {
-            "usage": "0x100003"
+            "usage": "0x100003",
+            "count": 8
           },
           "mergeFrameLimit": 30
         }
@@ -379,7 +380,8 @@
           "height": 6144,
           "useCase": 524547,
           "buffers": {
-            "usage": "0x100003"
+            "usage": "0x100003",
+            "count": 8
           },
           "mergeFrameLimit": 30
         }
@@ -812,7 +814,8 @@
           "height": 6144,
           "useCase": 524547,
           "buffers": {
-            "usage": "0x100003"
+            "usage": "0x100003",
+            "count": 8
           },
           "mergeFrameLimit": 30
         }
@@ -888,7 +891,8 @@
           "height": 6144,
           "useCase": 524547,
           "buffers": {
-            "usage": "0x100003"
+            "usage": "0x100003",
+            "count": 8
           },
           "mergeFrameLimit": 30
         }
