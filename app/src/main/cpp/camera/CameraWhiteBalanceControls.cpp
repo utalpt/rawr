@@ -90,6 +90,13 @@ void observeWhiteBalanceResult(CameraControlState& state, const metadata::FrameM
             }
         }
     }
+    // Rawr 17U fork: Manual WB restored without its entry baseline (a MEM, the app reopened, another camera's
+    // values) rendered with absolute textbook gains, far from this sensor's (the tele came out green, Dec 12; before
+    // the fallback seed it silently stayed on auto). The settled AWB result that seeded it is the baseline, as on a
+    // live AUTO->MANUAL entry: the requested temperature and tint then move white relative to it.
+    if (inManualWb && halAwb && fallbackSettled && state.hasManualWhiteBalanceTransformSeed &&
+        !state.hasManualWhiteBalanceEntryGains)
+        (void)captureEntry(state);
 }
 
 void publishWhiteBalanceEstimate(CameraControlState& snapshot) {

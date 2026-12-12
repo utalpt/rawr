@@ -174,8 +174,12 @@ void whiteBalanceFreezing() {
     results.observe(state, observedFrame, {}, nullptr, 0, false);
     assert(!state.hasManualWhiteBalanceTransformSeed);
     observedFrame.awbState = 2;  // CONVERGED
+    state.hasManualWhiteBalanceEntryGains = false;
     results.observe(state, observedFrame, {}, nullptr, 0, false);
     assert(state.hasManualWhiteBalanceTransformSeed && state.manualWhiteBalanceTransformSeed[0] == 1.5f);
+    // ...and the same settled result is the entry baseline a restored Manual WB had none of.
+    assert(state.hasManualWhiteBalanceEntryGains &&
+           state.manualWhiteBalanceEntryGains == observedFrame.colorCorrectionGainsRggb);
 }
 
 void sensitivityCoordinate() {
