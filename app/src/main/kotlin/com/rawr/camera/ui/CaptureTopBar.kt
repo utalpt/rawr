@@ -1046,7 +1046,7 @@ private fun DockFace(
             if (joined) androidx.compose.ui.text.buildAnnotatedString {
                 val (left, right) = value.split('+')
                 append(left)
-                withStyle(androidx.compose.ui.text.SpanStyle(fontSize = 7.5.sp, color = DockLayout.Label)) { append("+") }
+                withStyle(androidx.compose.ui.text.SpanStyle(fontSize = 7.sp, color = DockLayout.Label)) { append("+") }
                 append(right)
             } else androidx.compose.ui.text.AnnotatedString(if (turned) tr(value).replace(' ', '\n') else tr(value)),
             color = when {
@@ -1056,7 +1056,7 @@ private fun DockFace(
             },
             fontFamily = CaptureMono,
             fontSize = if (turned) (if (value.split(' ').maxOf { it.length } > 5) 8.5.sp else 10.5.sp)
-                else if (joined) 11.sp
+                else if (joined) 9.5.sp
                 else if (value.length > 8) 9.sp else if (value.length > 5) 10.sp else 11.5.sp,
             lineHeight = if (turned) 11.sp else 14.sp,
             fontWeight = FontWeight.SemiBold,
