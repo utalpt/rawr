@@ -349,6 +349,12 @@ internal fun CaptureStatusNotice(
         }
         else -> null
     }
+    // Rawr 17U fork: when each capture status shows, to line the pill up with the camera log (Dec 12 hold-still timing).
+    LaunchedEffect(text) {
+        android.util.Log.i("RawrCamCapture", "UI_CAPTURE_STATUS text=" + (text ?: "none") +
+            " uptimeMs=" + android.os.SystemClock.uptimeMillis() + " exposureActive=" + longExposure.active +
+            " totalMs=" + longExposure.totalMs + " hold=" + holdActive + " restoring=" + restoringPreview)
+    }
     // The fade-out keeps the last text: an emptied pill would flash.
     var shown by remember { mutableStateOf("") }
     if (text != null) shown = text
