@@ -2003,6 +2003,9 @@ struct NativeCameraController::Impl final : CameraEventSink {
             }
             submitRepeatingLocked();
         }
+        if (actions.manualWbSeeded) {
+            diag(std::string("CAMERA_WB_MANUAL_SEEDED sent=") + (submitRepeatingLocked() ? "1" : "0"));
+        }
         if (actions.expectedStillFocus && actions.frame->optimizedStillRequestId) {
             const auto observed = actions.frame->focusDistanceDiopters;
             const auto tag = *actions.frame->optimizedStillRequestId;
