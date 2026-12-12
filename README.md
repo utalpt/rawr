@@ -6,7 +6,7 @@
 
 > **Rawr 17U - unofficial modified version of Rawr.**
 > Based on Rawr 0.5.2 by adityawarmanfw (GPL-3.0-only, see `NOTICE` and `LICENSE`), synced with its main
-> branch up to #194 (its capture elements UI, #188 and #193, is the Original layout):
+> branch up to #204 (its capture elements UI, #188 and #193, is the Original layout):
 > [github.com/adityawarmanfw/rawr](https://github.com/adityawarmanfw/rawr)
 >
 > Modified by Paulo Gonçalves ([@utalpt](https://github.com/utalpt)), November 2026. Not affiliated with
@@ -55,7 +55,7 @@
 
 Everything the fork adds, kept here also once Ed has taken it into Rawr: those items say *(Already in
 Rawr: Ed's #N)*, with the pull request it came in. Entry by entry, with how each was checked:
-[CHANGELOG.md](CHANGELOG.md). Synced with Ed's main up to #194 (10 Dec 2026; his capture elements UI, #188 and #193, is the Original layout). Where each feature lives in the code,
+[CHANGELOG.md](CHANGELOG.md). Synced with Ed's main up to #204 (11 Dec 2026; his capture elements UI, #188 and #193, is the Original layout). Where each feature lives in the code,
 its commits and whether it is generic or 17U-only: [Porting notes](#porting-notes-for-ed-and-other-forks).
 
 **Photo: 50 and 200 MP**
@@ -65,7 +65,8 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   17 Ultra and 15 Ultra built-in profiles.)*
 - **200 MP tele** at 3.2x and 4.3x: `200>50` merges up to 6 frames into a 50 MP DNG (2x2 binning of the
   quad-Bayer blocks), `200>25` the same at 25 MP, and `200 SF` writes one full 200 MP DNG (about 200 MB).
-  *(Already in Rawr: Ed's #143.)*
+  *(Already in Rawr: Ed's #143.)* Tele 200>50 and Tele 200>25 are now out of the lens bar by default (Settings >
+  Photo > Capture > Comparison Lenses (test)): Tele 50MP Q gives less false colour with the same detail.
 - **Zero-copy 200 MP bursts:** the GPU reduces each 200 MP frame straight from the camera buffer, with no
   CPU unpack; the 6 frames are in after about 1.5 s (2.7-4.7 s before). *(Already in Rawr: Ed's #144.)*
 - **The 200 MP JPEG developed straight from the 4x4 blocks** (no stair-stepped edges from binning the
@@ -96,9 +97,12 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   Rawr: Ed's #150.)*
 - **1x 50>25:** the main camera's 50 MP photo resampled to 25 MP (5792x4344) before it is stored and merged,
   like the tele's 200>25: faster merges and half-size DNGs (photo output **Half (25 MP)** in the lens editor).
-- **1x 50MP Q and Tele 50MP Q** (experimental): the main camera's and the tele's 50 MP quad RAW (sensor modes 11
-  and 2) remosaiced by Rawr (Ed's Detail+ with his per-position correction, #191, #164, #166) instead of the camera,
-  next to 1x 50MP and Tele 50MP, to compare; in Auto WB the photo takes the viewfinder's white balance.
+  Out of the lens bar by default since 1x 50>25 Q (Settings > Photo > Capture > Comparison Lenses (test)).
+- **1x 50MP Q, Tele 50MP Q, 1x 50>25 Q and Tele 50>25 Q** (experimental): the main camera's and the tele's 50 MP
+  quad RAW (sensor modes 11 and 2) remosaiced by Rawr (Ed's Detail+ with his per-position correction, #191, #164,
+  #166) instead of the camera; the 50>25 Q lenses then resample to 25 MP, like 1x 50>25. In Auto WB the photo takes
+  the viewfinder's white balance. The camera keeps 8 full-size frames for them, so "Hold still" is about 1.1 s with
+  17 frames.
 - **LOFIC on the main camera** (needs Anton Tretiakov's X17U LOFIC RAW root module; from his specification, demo
   app and feedback; tested on xiaomi.eu builds 309 and 312 only - on other builds, HyperOS 4 among them, it may not
   work): a **1x LOFIC** lens (Settings > Photo > Capture > LOFIC Lens, off by default) whose photo merges
@@ -125,6 +129,8 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   about 25 s past a 30 s photo), and the notification reads "Taking photos" while the exposure runs.
 - **Full-size photos keep the manual white balance** of the viewfinder (the full-size still ran the camera's own
   auto WB). From apos-fandango's Rawr X14U (5d963407).
+- **Manual WB through the sensor's calibration:** a temperature and tint give the same white on every lens, after a
+  MEM and after reopening the app (they were worked out from the camera's auto white balance of the moment).
 - **NIGHT mode** (in testing; the planner, stop and Astro from apos-fandango's Rawr X14U): a third tab, PHOTO / VIDEO /
   NIGHT, for tripod shots. PLAN (AUTO / LOW LIGHT / ASTRO) and TIME (AUTO, 30 s to 6 min) in a row of chips at the
   foot of the picture, with the shot it will take and STEADY or TRIPOD from the gyro. The press plans from the
@@ -257,7 +263,8 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   after updating, and its DCP shortcut is now a **DCP** key in the top bar (a tap lists the profiles, a long press
   opens Settings > Lens). Original is Ed's capture elements UI as he ships it (his #188, #193 and #194, not a fork
   addition), with the fork's gyro stabilisation and Do Not Disturb while recording behind it; NIGHT and the flash
-  are not there.
+  are not there. In Settings > Display & Control, the options only the fork's screens use are greyed out while
+  Original is on.
 - **Settings:** a row with a switch that also opens a page has a divider between its name and the switch, and
   Multiframe and Film Simulation say what is inside (iG0Lka_ru's request (Telegram)); a double tap on a slider or on
   its value puts the default back.
