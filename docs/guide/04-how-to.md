@@ -38,6 +38,20 @@ Short recipes for common situations. Each one uses only what parts 2 and 3 descr
 2. Pick one, or the camera's own colour (DEFAULT). The key shows the profile in use; a long press opens the lens
    settings.
 
+## Open Rawr from the lock screen's camera shortcut (HyperOS)
+HyperOS's double press on the power button always opens Xiaomi's camera, but the camera shortcut on the lock screen
+can open Rawr. It is set once from a computer with adb:
+1. In **Settings > Additional settings > Developer options**, turn on **USB debugging** and
+   **USB debugging (Security settings)** (Xiaomi may ask for the Mi account and a SIM card).
+2. Connect the phone and run `tools/hyperos/lock-screen-camera.bat release` (or `debug` for the test build) from
+   this repository. It saves the current shortcut to `lock-screen-camera-backup.txt` first.
+3. Turn **USB debugging (Security settings)** off again: the shortcut stays.
+4. On the lock screen, drag the camera icon: the phone asks to unlock, then Rawr opens in Photo. The icon is still
+   Xiaomi's camera icon.
+
+`tools/hyperos/lock-screen-camera.bat stock` puts Xiaomi's camera back. Editing the lock screen shortcuts in
+HyperOS's own menu, or a system update, may also put it back.
+
 ## Save settings you use often
 1. Show **MEM** (**Fn > EDIT**, the **+** on MEM, DONE).
 2. Set the exposure, white balance, focus, look and file type, then long press a MEM place to save them.
