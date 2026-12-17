@@ -180,15 +180,19 @@ ANativeWindow* CameraDeviceSession::addDrainedReader(uint32_t width, uint32_t he
                     AImage_getWidth(image, &width);
                     AImage_getHeight(image, &height);
                     AImage_getTimestamp(image, &timestampNs);
-                    if (AImage_getPlaneData(image, 0, &data, &length) == AMEDIA_OK && data && width > 0) {
+                    if (AImage_getPlaneData(image, 0, &data, &length) == AMEDIA_OK && data &&
+                        width >= 4 && width % 4 == 0 && height > 0 && length > 0) {
                         const size_t rowBytes = size_t(width) / 4u * 5u;
                         const uint32_t rows = imaging::filledRows(
                             data, rowBytes, uint32_t(std::min<int64_t>(height, int64_t(length) / int64_t(rowBytes))));
                         imaging::LoficGrab::instance().offerShort(timestampNs, data, uint32_t(width), rows);
                     }
                 }
-                // Rawr 17U fork, LOFIC viewfinder (phase 2): every Short is kept for the upload of its Long.
-                if (imaging::LoficGrab::viewfinderMergeEnabled()) {
+                // Metering requires exact timestamps and is independent of display fusion.
+                auto& grab = imaging::LoficGrab::instance();
+                const bool previewMerge = imaging::LoficGrab::viewfinderMergeEnabled();
+                const bool liveMeter = grab.liveMeterWanted();
+                if (previewMerge || liveMeter) {
                     uint8_t* data = nullptr;
                     int length = 0;
                     int32_t width = 0, height = 0;
@@ -196,10 +200,14 @@ ANativeWindow* CameraDeviceSession::addDrainedReader(uint32_t width, uint32_t he
                     AImage_getWidth(image, &width);
                     AImage_getHeight(image, &height);
                     AImage_getTimestamp(image, &timestampNs);
-                    if (AImage_getPlaneData(image, 0, &data, &length) == AMEDIA_OK && data && width > 0 && height > 0) {
+                    if (AImage_getPlaneData(image, 0, &data, &length) == AMEDIA_OK && data &&
+                        width >= 4 && width % 4 == 0 && height > 0 && length > 0) {
                         const size_t rowBytes = size_t(width) / 4u * 5u;
                         const uint32_t rows = uint32_t(std::min<int64_t>(height, int64_t(length) / int64_t(rowBytes)));
-                        imaging::LoficGrab::instance().keepViewfinderShort(timestampNs, data, rowBytes, rows);
+                        if (liveMeter)
+                            grab.offerMeterShort(timestampNs, data, rowBytes, uint32_t(width), rows);
+                        if (previewMerge)
+                            grab.keepViewfinderShort(timestampNs, data, rowBytes, rows);
                     }
                 }
                 // Rawr 17U fork, adaptive LOFIC exposure: the Short's highlight headroom, every 15th frame (0.5 s).

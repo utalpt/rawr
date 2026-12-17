@@ -402,3 +402,11 @@ rawr_test(video_encoder_prewarm_policy_test
 # LOFIC guided merge core and multi-frame stack alignment/merging (portable C++17).
 rawr_test(lofic_merge_test
   "${RAWR_ROOT}/tests/native/lofic_merge_test.cpp")
+
+# LOFIC auto-exposure & shutter-priority perceptual ETTR solver (portable C++17).
+rawr_test(lofic_auto_exposure_test
+  "${RAWR_ROOT}/tests/native/lofic_auto_exposure_test.cpp"
+  "${APP}/imaging/LoficGrab.cpp")
+target_include_directories(lofic_auto_exposure_test BEFORE PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/native/reader_stubs"
+  "${CMAKE_CURRENT_SOURCE_DIR}/native/lofic_stubs")

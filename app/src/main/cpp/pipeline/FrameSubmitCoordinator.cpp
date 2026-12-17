@@ -1806,6 +1806,7 @@ float FrameSubmitCoordinator::previewPostGain(const rawrcam::metadata::FrameMeta
     // not follow them: the viewfinder flashed bright, dipped, then flickered every other frame. From the shot's first
     // frame until the exposure settles back near the viewfinder's own, every frame is shown at the brightness the
     // viewfinder had just before the shutter (its exposure x gain held), and none of them reseeds that.
+    constexpr float kMinLoficPreviewGain = 1.0f / 64.0f;  // Preserve the six-stop range of LOFIC ETTR.
     if (rawrcam::imaging::LoficGrab::instance().shotViewfinderExposure(metadata.sensitivity, metadata.exposureTimeNs) > 0.0)
         loficHoldFrames_ = 60;  // 2 s at the most
     if (loficHoldFrames_ > 0 && lastRepeatingExposure_ > 0.0) {
@@ -1820,10 +1821,11 @@ float FrameSubmitCoordinator::previewPostGain(const rawrcam::metadata::FrameMeta
             loficHoldFrames_ = 0;
         } else {
             --loficHoldFrames_;
-            const float held = std::clamp(lastRepeatingGain_ * float(lastRepeatingExposure_ / exposure), 1.0f / 32.0f,
+            const float held = std::clamp(lastRepeatingGain_ * float(lastRepeatingExposure_ / exposure), kMinLoficPreviewGain,
                                           tonemap::kMaxAePostGain);
             LOGI("LOFIC_HOLD iso=%d exposureNs=%lld gain=%.3f -> %.3f", (int)metadata.sensitivity,
                  (long long)metadata.exposureTimeNs, double(gain), double(held));
+            rawrcam::imaging::LoficGrab::instance().noteViewfinderExposure(exposure, held);
             return held;
         }
     }
@@ -1839,8 +1841,10 @@ float FrameSubmitCoordinator::previewPostGain(const rawrcam::metadata::FrameMeta
             const double product = double(gain) * exposure;
             if (!(loficShownProduct_ > 0.0)) loficShownProduct_ = product;
             else loficShownProduct_ = std::exp(std::log(loficShownProduct_) + 0.06 * (std::log(product) - std::log(loficShownProduct_)));
-            const float shown = std::clamp(float(loficShownProduct_ / exposure), 1.0f / 32.0f, tonemap::kMaxAePostGain);
+            const float shown = std::clamp(float(loficShownProduct_ / exposure), kMinLoficPreviewGain, tonemap::kMaxAePostGain);
             lastRepeatingGain_ = shown;
+            // Publish the gain actually shown after smoothing for the next DNG's exposure compensation.
+            rawrcam::imaging::LoficGrab::instance().noteViewfinderExposure(exposure, shown);
             return shown;
         }
         loficShownProduct_ = 0.0;

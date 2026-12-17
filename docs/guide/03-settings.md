@@ -10,6 +10,12 @@ marks a value you changed. A double tap on a slider, or on its value, puts the d
 - **Capture:** the lens settings, **Multiframe** (the merge, its frames, Rexturation, chroma denoise, saving the
   base DNG), auto exposure, OIS, the shutter sound, **S/I Toggle** (one tap between ISO and shutter priority),
   **LOFIC Lens** (needs Anton Tretiakov's root module), and **Location Tagging**.
+- **Rawr AE > Metering > ETTR** (expose to the right) uses spare highlight room to collect more light or
+  increase analog gain. The preview keeps the metered brightness and your exposure compensation. Matrix
+  remains the default. In **S** you choose the shutter time. In **I** you choose ISO. Manual exposure
+  stays under your control. A long press to meter a spot temporarily takes priority over ETTR.
+  On **1x LOFIC**, ETTR checks the Short readout for clipping. A fixed shutter or the sensor limits can
+  still leave very bright areas clipped.
 - **DNG:** the RAW files and their compression.
 - **JPEG:** Ultra HDR, the colour space and chroma.
 

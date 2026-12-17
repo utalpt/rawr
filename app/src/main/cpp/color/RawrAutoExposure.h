@@ -193,6 +193,12 @@ struct MeterPolicy {
     // whatever the key, within keyRangeEv below / highlightLiftEv above it.
     bool highlightPriority = false;
     float highlightLiftEv = 1.0f;
+    // ETTR (Expose To The Right): display brightness (`targetLogExposure`)
+    // still tracks the Matrix key + NightLook + userEv, while the sensor runs
+    // as bright as highlights + analog limits allow (zero digital gain for
+    // ETTR lift); viewfinder residual gain and DNG BaselineExposure darken it
+    // back cleanly.
+    bool ettr = false;
     // Classic centre-weighted / average meter: the weighted mean of linear
     // luma (bright areas pull it, as on a camera) at linearMeanTarget, and
     // no highlight guard.
@@ -316,7 +322,7 @@ inline std::optional<HighlightReading> readHighlight(const FrameObservation& f, 
 
 // Metering modes (Settings). The sample weighting itself (matrix, centre,
 // average, spot) is the GPU meter's; these set the highlight handling.
-enum class Metering : int { Matrix = 0, CenterWeighted = 1, Average = 2, Highlight = 3 };
+enum class Metering : int { Matrix = 0, CenterWeighted = 1, Average = 2, Highlight = 3, Ettr = 4 };
 inline MeterPolicy meterPolicyFor(int metering) noexcept {
     MeterPolicy p;
     switch (Metering(metering)) {
@@ -329,6 +335,11 @@ inline MeterPolicy meterPolicyFor(int metering) noexcept {
             p.highlightPriority = true;
             p.highlightPercentile = 0.995f;
             p.maxGuardEv = 5.0f;
+            break;
+        case Metering::Ettr:
+            p.ettr = true;
+            p.highlightPercentile = 0.995f;
+            p.channelMarginEv = 0.30f;
             break;
         default:
             break;
@@ -510,7 +521,7 @@ struct Step {
     Solution request;           // what to put on the repeating request
     double targetLogExposure;   // smoothed target the viewfinder shows
     Metered metered;
-    float headroomEv = 0.0f;    // request = target - headroomEv
+    float headroomEv = 0.0f;    // metered headroom after smoothing
 };
 
 // Frame-lane state: meter -> clamp to reachable -> filter -> solve.
@@ -525,10 +536,28 @@ class Controller {
         // setting; rises at once, falls smoothly.
         const auto plain = meter(f, s.night, userEv, mp);
         if (!plain) return std::nullopt;
-        // Highlight-weighted already places the highlights at the shown white.
-        const double wanted = mp.highlightPriority ? 0.0
-                                                   : std::clamp(plain->highlightNeedEv, 0.0,
-                                                                double(std::max(0.0f, s.headroomEv)));
+        // Headroom = displayTarget - sensorRequest (> 0 underexposes sensor to
+        // save highlights; < 0 in ETTR lifts sensor up to highlight/analog cap).
+        double wanted = 0.0;
+        std::optional<double> ettrSensorCeiling;
+        const double analogCapLog = mp.ettr ? analogCapLogFor(s) : 0.0;
+        if (mp.ettr) {
+            // plain->desiredLogExposure = byKey + plain->guardEv + userEv;
+            // plain->highlightNeedEv    = byKey - byHighlight (since sensorHeadroomEv == 0).
+            const double displayLog = plain->desiredLogExposure - double(plain->guardEv);
+            const double byHighlight = displayLog - double(userEv) - plain->highlightNeedEv;
+            // Limit extra sensor exposure to the available analog headroom. When the display
+            // target already needs digital gain, the regular solver handles that target.
+            const double analogLift = std::clamp(analogCapLog - displayLog, 0.0, kMaxEttrLiftEv);
+            wanted = std::clamp(displayLog - byHighlight, -analogLift, kMaxEttrUnderEv);
+            // Apply the current frame's limit even while the display and the
+            // darkening lead still follow their earlier, brighter targets.
+            ettrSensorCeiling = displayLog - wanted;
+        } else if (!mp.highlightPriority) {
+            wanted = std::clamp(plain->highlightNeedEv, 0.0, double(std::max(0.0f, s.headroomEv)));
+        }
+        // Moving `headroom_` up (darkening sensor) acts immediately;
+        // moving it down (brightening sensor / ETTR lift) eases smoothly.
         if (wanted >= headroom_ || headroomNs_ == 0) {
             headroom_ = wanted;
         } else if (f.timestampNs > headroomNs_) {
@@ -539,29 +568,66 @@ class Controller {
         const float headroom = float(headroom_);
         MeterPolicy policy = mp;
         policy.sensorHeadroomEv = headroom;
-        const auto m = headroom > 0.0f ? meter(f, s.night, userEv, policy) : plain;
+        // In ETTR, display brightness stays on the un-darkened Matrix key + userEv; sensor headroom handles highlights.
+        if (mp.ettr) policy.maxGuardEv = 0.0f;
+        const auto m = (headroom != 0.0f || mp.ettr) ? meter(f, s.night, userEv, policy) : plain;
         if (!m) return std::nullopt;
         // Clamp the desire to what the sensor (+ digital cap) can deliver, so
         // the viewfinder never has to show an exposure the photo cannot get.
-        const auto reachable = solve(requestFor(m->desiredLogExposure - headroom, s)).logExposure() + headroom;
+        const auto reachable =
+            mp.ettr && headroom < 0.0f
+                ? solve(requestFor(m->desiredLogExposure, s)).logExposure()
+                : solve(requestFor(m->desiredLogExposure - headroom, s)).logExposure() + headroom;
         const double target = filter_.update(reachable, f.timestampNs, fp);
         const double sensorTarget =
             fp.sensorLeadsDarkening && filter_.measured() < target - double(fp.startEv) ? filter_.measured() : target;
-        Step step{solve(requestFor(sensorTarget - headroom, s)), target, *m, headroom};
+        double requestedLog = sensorTarget - double(headroom);
+        if (ettrSensorCeiling) {
+            if (headroom < 0.0f) requestedLog = std::min(requestedLog, std::max(sensorTarget, analogCapLog));
+            requestedLog = std::min(requestedLog, *ettrSensorCeiling);
+        }
+        auto request = requestFor(requestedLog, s);
+        // Flicker snapping and shutter balance can leave an analog shortfall
+        // below the cap. Digital gain may serve the display but cannot lift RAW.
+        const bool ettrLift = mp.ettr && requestedLog > sensorTarget;
+        if (ettrLift) request.limits.maxDigitalGainEv = 0.0f;
+        Step step{solve(request), target, *m, headroom};
         // Requests only change by a visible-to-the-sensor amount; the
         // residual gain covers the rest exactly (no stream of tiny
         // re-submissions while the filter's tail settles).
         if (last_ && std::abs(step.request.logExposure() - last_->request.logExposure()) < kRequestDeadbandEv &&
-            step.request.underexposed == last_->request.underexposed)
+            step.request.underexposed == last_->request.underexposed &&
+            (!ettrLift || last_->request.digitalGainEv == 0.0f) &&
+            (!ettrSensorCeiling || last_->request.logExposure() - last_->request.digitalGainEv <= *ettrSensorCeiling))
             step.request = last_->request;
         last_ = step;
+        minResidualEv_ = mp.ettr ? kMinEttrResidualEv : kMinResidualEv;
         if (f.timestampNs != 0) {
             // The sensor part of the request (shutter x ISO), as the still-gain check compares it.
             targets_[nextTarget_] = {f.timestampNs, target,
-                                     std::log2(double(step.request.shutterNs) * double(step.request.iso))};
+                                     std::log2(double(step.request.shutterNs) * double(step.request.iso)), minResidualEv_};
             nextTarget_ = (nextTarget_ + 1) % targets_.size();
         }
         return step;
+    }
+    // External sensor exposure override (used by 1x LOFIC live AE): keeps the
+    // smoothed display target from the viewfinder meter while recording the
+    // LOFIC-solved (shutterNs, iso) request so residualEvFor() darkens/lifts
+    // the preview and DNG BaselineExposure to match display target seamlessly.
+    void overrideRequest(std::uint64_t timestampNs, std::int64_t shutterNs, std::int32_t iso) noexcept {
+        if (!last_ || shutterNs <= 0 || iso <= 0) return;
+        last_->request.shutterNs = shutterNs;
+        last_->request.iso = iso;
+        last_->request.digitalGainEv = 0.0f;
+        minResidualEv_ = kMinEttrResidualEv;
+        last_->headroomEv = float(last_->targetLogExposure - std::log2(double(shutterNs) * double(iso)));
+        if (timestampNs != 0) {
+            const std::size_t idx = (nextTarget_ + targets_.size() - 1) % targets_.size();
+            if (targets_[idx].timestampNs == timestampNs) {
+                targets_[idx].requestLogExposure = std::log2(double(shutterNs) * double(iso));
+                targets_[idx].minResidualEv = minResidualEv_;
+            }
+        }
     }
     // Viewfinder/still gain (EV) bringing a frame of realized logExposure to
     // the target in effect at the frame's timestamp (the latest metered frame
@@ -573,8 +639,11 @@ class Controller {
     std::optional<float> residualEvFor(std::uint64_t timestampNs, double logExposure) noexcept {
         if (const auto cached = cachedResidualEv(timestampNs)) return cached;
         if (!filter_.primed() || !std::isfinite(logExposure)) return std::nullopt;
-        const double target = targetAt(timestampNs).value_or(filter_.value());
-        const float residual = std::clamp(float(target - logExposure), kMinResidualEv, kMaxResidualEv);
+        // Delayed burst frames keep the gain range of the metering mode that exposed them.
+        const auto* entry = entryAt(timestampNs);
+        const double target = entry ? entry->target : filter_.value();
+        const float minimum = entry ? entry->minResidualEv : minResidualEv_;
+        const float residual = std::clamp(float(target - logExposure), minimum, kMaxResidualEv);
         if (timestampNs != 0) {
             ring_[next_] = {timestampNs, residual};
             next_ = (next_ + 1) % ring_.size();
@@ -603,9 +672,21 @@ class Controller {
     void reset() noexcept { *this = Controller{}; }
 
     static constexpr float kMinResidualEv = -2.0f, kMaxResidualEv = 4.0f;
+    static constexpr float kMinEttrResidualEv = -6.0f;
+    static constexpr double kMaxEttrLiftEv = 5.0, kMaxEttrUnderEv = 3.0;
     static constexpr double kRequestDeadbandEv = 1.0 / 48.0;
 
    private:
+    static double analogCapLogFor(const Settings& s) noexcept {
+        const Limits& l = s.limits;
+        // Drive the solver past its shutter ramp to measure the reachable
+        // analog cap with the same locks, balance and flicker rules.
+        const double tMax = double(std::max<std::int64_t>({1, l.shutterMinNs, l.shutterMaxNs}));
+        const double isoMax = double(std::max({1, l.isoMin, l.isoMax}));
+        auto request = requestFor(std::log2(tMax * isoMax) + kCapRampEv, s);
+        request.limits.maxDigitalGainEv = 0.0f;
+        return solve(request).logExposure();
+    }
     static SolveRequest requestFor(double logExposure, const Settings& s) noexcept {
         SolveRequest r;
         r.exposure = std::exp2(logExposure);
@@ -628,6 +709,7 @@ class Controller {
         std::uint64_t timestampNs = 0;
         double target = 0.0;
         double requestLogExposure = 0.0;
+        float minResidualEv = kMinResidualEv;
     };
     [[nodiscard]] const TargetEntry* entryAt(std::uint64_t timestampNs) const noexcept {
         if (timestampNs == 0) return nullptr;
@@ -640,6 +722,7 @@ class Controller {
     std::array<TargetEntry, 1024> targets_{};  // ~34 s at 30 fps: covers a 200 MP burst and its hand-off
     std::size_t nextTarget_ = 0;
     std::optional<Step> last_;
+    float minResidualEv_ = kMinResidualEv;
     double headroom_ = 0.0;
     std::uint64_t headroomNs_ = 0;
 };

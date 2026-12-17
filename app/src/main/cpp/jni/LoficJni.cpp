@@ -4,10 +4,13 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <string>
 
+#include "imaging/LoficAutoExposure.h"
 #include "imaging/LoficGrab.h"
 #include "imaging/LoficStack.h"
 
@@ -26,6 +29,97 @@ extern "C" JNIEXPORT jint JNICALL Java_com_rawr_camera_lofic_LoficNative_viewfin
 extern "C" JNIEXPORT void JNICALL Java_com_rawr_camera_lofic_LoficNative_setCaptureExposure(JNIEnv*, jobject,
                                                                                            jlong exposureNs, jint iso) {
     LoficGrab::instance().setCaptureExposure(exposureNs, iso);
+}
+
+// Camera exposure intent: {mode (0=A,1=M,2=S,3=I), lockedShutterNs, lockedIso, shutterMinNs, shutterMaxNs,
+// useViewfinderExposure, deferredShutterNs, deferredIso, autoShutterMaxNs, isoMin, isoMax, flickerPeriodNs,
+// reportedPerRequest in parts per million}. Mode -1 indicates that there is no current intent.
+extern "C" JNIEXPORT jlongArray JNICALL Java_com_rawr_camera_lofic_LoficNative_exposureIntent(JNIEnv* env, jobject) {
+    const auto intent = LoficGrab::instance().exposureIntent();
+    const double ratio = std::isfinite(intent.reportedPerRequest) && intent.reportedPerRequest > 0.0
+                             ? intent.reportedPerRequest
+                             : 1.0;
+    const jlong vals[] = {jlong(intent.mode), jlong(intent.lockedShutterNs), jlong(intent.lockedIso),
+                          jlong(intent.shutterMinNs), jlong(intent.shutterMaxNs), jlong(intent.useViewfinderExposure),
+                          jlong(intent.deferredShutterNs), jlong(intent.deferredIso), jlong(intent.autoShutterMaxNs),
+                          jlong(intent.isoMin), jlong(intent.isoMax), jlong(intent.flickerPeriodNs),
+                          jlong(std::llround(ratio * 1'000'000.0))};
+    constexpr jsize count = sizeof(vals) / sizeof(vals[0]);
+    jlongArray out = env->NewLongArray(count);
+    if (out) env->SetLongArrayRegion(out, 0, count, vals);
+    return out;
+}
+
+// Viewfinder's displayed target log2(shutterNs * iso), or NaN when unavailable/stale.
+extern "C" JNIEXPORT jdouble JNICALL Java_com_rawr_camera_lofic_LoficNative_viewfinderTargetLogExposure(JNIEnv*,
+                                                                                                        jobject) {
+    const int64_t now = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                            std::chrono::steady_clock::now().time_since_epoch())
+                            .count();
+    const auto v = LoficGrab::instance().viewfinderTargetLogExposure(now);
+    return v ? jdouble(*v) : std::numeric_limits<double>::quiet_NaN();
+}
+
+// Runs the shared native LOFIC AE solver (LoficAutoExposure.h) on a captured (Long, Short) pair.
+// Returns LongArray{shutterNs, iso, wantedShutterNs, shortHeadroomMilliEv, bestCostMilliDb, baseCostMilliDb, flags}
+// where flags bit 0 = shutterCapped, bit 1 = shortWasClipped; null on invalid buffers.
+extern "C" JNIEXPORT jlongArray JNICALL Java_com_rawr_camera_lofic_LoficNative_solveExposure(
+    JNIEnv* env, jobject, jbyteArray longBytes, jbyteArray shortBytes, jint width, jint rows, jlong t0Ns, jint iso0,
+    jint aeMode, jlong lockedShutterNs, jint lockedIso, jlong tMinNs, jlong tMaxNs, jint frames, jboolean guided,
+    jint isoMin, jint isoMax, jlong flickerPeriodNs) {
+    if (!longBytes || !shortBytes || width < 16 || (width % 4) != 0 || rows < 16 || t0Ns <= 0 || iso0 <= 0)
+        return nullptr;
+    const size_t longRow = size_t(width) / 4u * 7u;
+    const size_t shortRow = size_t(width) / 4u * 5u;
+    if (size_t(env->GetArrayLength(longBytes)) / longRow < size_t(rows) ||
+        size_t(env->GetArrayLength(shortBytes)) / shortRow < size_t(rows))
+        return nullptr;
+
+    jbyte* l = env->GetByteArrayElements(longBytes, nullptr);
+    jbyte* s = env->GetByteArrayElements(shortBytes, nullptr);
+    if (!l || !s) {
+        if (l) env->ReleaseByteArrayElements(longBytes, l, JNI_ABORT);
+        if (s) env->ReleaseByteArrayElements(shortBytes, s, JNI_ABORT);
+        return nullptr;
+    }
+
+    namespace lae = rawrcam::imaging::lofic_ae;
+    auto sample = lae::samplePackedPair(reinterpret_cast<const uint8_t*>(l), longRow,
+                                        reinterpret_cast<const uint8_t*>(s), shortRow, uint32_t(width), uint32_t(rows),
+                                        {lae::kLongBlackDefault, lae::kLongBlackDefault, lae::kLongBlackDefault,
+                                         lae::kLongBlackDefault},
+                                        {lae::kShortBlackDefault, lae::kShortBlackDefault, lae::kShortBlackDefault,
+                                         lae::kShortBlackDefault},
+                                        7u, 9u);
+    env->ReleaseByteArrayElements(longBytes, l, JNI_ABORT);
+    env->ReleaseByteArrayElements(shortBytes, s, JNI_ABORT);
+
+    sample.exposureNs = t0Ns;
+    sample.iso = iso0;
+    lae::SolveConfig cfg;
+    cfg.mode = lae::Mode(std::clamp(int(aeMode), 0, 2));
+    cfg.shutterMinNs = std::max<int64_t>(20'000, tMinNs);
+    cfg.shutterMaxNs = std::max(cfg.shutterMinNs, int64_t(tMaxNs));
+    cfg.lockedShutterNs = lockedShutterNs;
+    cfg.lockedIso = lockedIso;
+    cfg.isoMin = std::max(int32_t(1), int32_t(isoMin));
+    cfg.isoMax = std::max(cfg.isoMin, int32_t(isoMax));
+    cfg.flickerPeriodNs = std::max(int64_t(0), int64_t(flickerPeriodNs));
+    cfg.frames = std::clamp(int(frames), 1, 8);
+    cfg.guidedMerge = guided == JNI_TRUE;
+
+    const auto sol = lae::solve(sample, cfg);
+    const jlong flags = (sol.shutterCapped ? 1L : 0L) | (sol.shortWasClipped ? 2L : 0L);
+    const jlong vals[7] = {jlong(sol.shutterNs),
+                           jlong(sol.iso),
+                           jlong(sol.wantedShutterNs),
+                           jlong(std::llround(double(sol.shortHeadroomEv) * 1000.0)),
+                           jlong(std::llround(double(sol.bestCostDb) * 1000.0)),
+                           jlong(std::llround(double(sol.baseIsoCostDb) * 1000.0)),
+                           flags};
+    jlongArray out = env->NewLongArray(7);
+    if (out) env->SetLongArrayRegion(out, 0, 7, vals);
+    return out;
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_rawr_camera_lofic_LoficNative_request(JNIEnv*, jobject) {

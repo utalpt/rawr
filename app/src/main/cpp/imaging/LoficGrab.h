@@ -9,6 +9,8 @@
 #include <utility>
 #include <vector>
 
+#include "imaging/LoficAutoExposure.h"
+
 namespace rawrcam::imaging {
 
 // A LOFIC photo from the "1x LOFIC" lens (Xiaomi 17 Ultra, Anton Tretiakov's X17U LOFIC RAW v1.0 spec): the
@@ -59,16 +61,50 @@ class LoficGrab {
     void offerResult(int64_t timestampNs, int32_t iso, int64_t exposureNs, const std::array<float, 3>& neutral,
                      const std::vector<float>& lensShading = {}, uint32_t lensShadingCols = 0,
                      uint32_t lensShadingRows = 0);
-    // Rawr 17U fork, LOFIC exposure at the shutter (phase 1): in Auto the shutter picks its own exposure (LoficSaver)
-    // and asks the camera for it, AE off, until cleared with (0, 0). Read by the camera lane (NativeCameraController).
+    // Rawr 17U fork, LOFIC exposure at the shutter: in Auto or S the shutter can ask the camera for a specific
+    // (exposureNs, iso) with AE off until cleared with (0, 0). Read by the camera lane (NativeCameraController).
     void setCaptureExposure(int64_t exposureNs, int32_t iso);
     // {exposureNs, iso}; {0, 0} when none.
     std::pair<int64_t, int32_t> captureExposure() const;
     // Rawr 17U fork (Paulo, Dec 8: the viewfinder flashed bright while a LOFIC photo was taken): the viewfinder's own
     // exposure (ISO x ns) just before the shutter took its exposure, for frames that carry the shot's exposure
-    // (iso, exposureNs equal to the last setCaptureExposure); 0 for any other frame. The preview scales those frames
-    // back to the viewfinder's brightness, as it already does for brighter still frames.
+    // (reported ISO and shutter corresponding to the last setCaptureExposure); 0 for other frames. The preview
+    // scales those frames back to the viewfinder's brightness as it already does for brighter still frames.
     double shotViewfinderExposure(int32_t iso, int64_t exposureNs) const;
+
+    // Rawr 17U fork, live LOFIC AE (LoficAutoExposure.h): sparse-sample a viewfinder (Long, Short) pair into a
+    // 64-bin merged electron histogram and match it to its exact CaptureResult (exposureNs, iso) by timestamp.
+    void sampleLiveMeter(int64_t timestampNs, const uint8_t* longData, uint32_t width, uint32_t rows);
+    void offerMeterShort(int64_t timestampNs, const uint8_t* data, size_t rowBytes, uint32_t width, uint32_t rows);
+    std::optional<lofic_ae::MeterSample> latestMeterSample(int64_t nowNs) const;
+    bool liveMeterWanted() const;
+    // Live LOFIC AE toggle (`debug.rawr.lofic_ae 0` disables for A/B testing), re-read periodically.
+    static bool liveAeEnabled();
+    // Viewfinder's displayed target log2(shutterNs * iso), published by the frame lane so LoficSaver's DNG
+    // BaselineExposure matches what the viewfinder showed (including userEv, NightLook, and post-gain).
+    void noteViewfinderExposure(double reportedExposureProduct, float shownGain);
+    std::optional<double> viewfinderTargetLogExposure(int64_t nowNs) const;
+    // Authoritative camera exposure intent (mode: 0 Auto, 1 Manual, 2 ShutterPriority, 3 IsoPriority) published by
+    // NativeCameraController so LoficSaver can drive Auto, S-ETTR, and I-ETTR cleanly without parsing UI strings.
+    struct ExposureIntent {
+        int32_t mode = -1;
+        int64_t lockedShutterNs = 0;
+        int32_t lockedIso = 0;
+        int64_t shutterMinNs = 62'500;
+        int64_t shutterMaxNs = 1'000'000'000;
+        bool useViewfinderExposure = false;
+        int64_t deferredShutterNs = 0;
+        int32_t deferredIso = 0;
+        int64_t autoShutterMaxNs = 0;
+        int32_t isoMin = lofic_ae::kIsoBase;
+        int32_t isoMax = lofic_ae::kIsoAnalogMax;
+        int64_t flickerPeriodNs = 0;
+        double reportedPerRequest = 1.0;
+        bool liveMeterEnabled = false;
+    };
+    void setExposureIntent(const ExposureIntent& intent);
+    ExposureIntent exposureIntent() const;
+
     // Rawr 17U fork, LOFIC viewfinder (phase 2, LoficViewfinderMerge.h): the last few Shorts, kept so the viewfinder
     // upload can merge its Long with the Short of the same frame, and the viewfinder's latest ISO (for k).
     void keepViewfinderShort(int64_t timestampNs, const uint8_t* data, size_t rowBytes, uint32_t rows);
@@ -84,7 +120,6 @@ class LoficGrab {
    private:
     LoficGrab() = default;
 };
-
 
 namespace detail {
 struct ViewfinderShorts {

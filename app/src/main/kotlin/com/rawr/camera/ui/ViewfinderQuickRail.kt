@@ -252,11 +252,13 @@ private fun RawrMetering.railLabel(): String = when (this) {
     RawrMetering.CenterWeighted -> "CENTRE"
     RawrMetering.Average -> "AVG"
     RawrMetering.Highlight -> "HIGH"
+    RawrMetering.Ettr -> "ETTR"
 }
 
 private const val HELP_METERING =
     "Metering: how Rawr AE reads the scene. Matrix weighs the whole frame, Centre favours the middle, " +
-        "Avg is a plain average, High protects the highlights. Tap the viewfinder for spot."
+        "Avg is a plain average, High protects the highlights, ETTR pushes sensor exposure up to the highlights " +
+        "while keeping preview brightness normal (great with S mode). Tap the viewfinder for spot."
 private const val HELP_AE =
     "Auto exposure: RAWR solves exposure in the app (with its own metering); DEVICE uses the phone's Camera2 AE."
 private const val HELP_HL =
