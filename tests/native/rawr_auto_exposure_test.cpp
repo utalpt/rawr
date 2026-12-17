@@ -654,6 +654,151 @@ int main() {
         const double after = std::log2(double(sim.applied.back().shutterNs) * double(sim.applied.back().iso));
         assert(after - before < 1.5);  // eases up, no 3 EV jump in sensor exposure within 0.1 s
     }
+    // A burst can be rendered after a metering switch. Keep the upstream two-stop
+    // correction limit for ordinary frames and use the wider range only for ETTR.
+    {
+        Sim sim;
+        const auto frameTime = [&] { return 1'000'000'000ull + sim.frame * std::uint64_t(1e9 / sim.fps); };
+        const auto sample = [&] {
+            sim.run({kDayKey, kDayKey + 1.0}, 0.1);
+            return frameTime() - 1;
+        };
+        const auto matrix = sample();
+        sim.policy = meterPolicyFor(int(Metering::Ettr));
+        const auto ettr = sample();
+        sim.policy = meterPolicyFor(int(Metering::Matrix));
+        const auto lofic = sample();
+        const auto last = frameTime() - std::uint64_t(1e9 / sim.fps);
+        sim.ae.overrideRequest(last, 20'000'000, 400);
+        const auto restored = sample();
+        const auto correction = [&](std::uint64_t ts) {
+            return sim.ae.residualEvFor(ts, *sim.ae.targetAt(ts) + 7.0).value();
+        };
+        assert(correction(matrix) == -2.0f);
+        assert(correction(ettr) == -6.0f);
+        assert(correction(lofic) == -6.0f);
+        assert(correction(restored) == -2.0f);
+    }
+    // ETTR metering (Metering::Ettr): pushes sensor exposure up to highlight ceiling using only analog shutter/ISO,
+    // while keeping viewfinder preview brightness normalized to the Matrix key + userEv.
+    {
+        // Case 1: Shutter Priority (S) + ETTR on a dim/flat scene with 3 EV of highlight headroom.
+        // Sensor must raise analog ISO up to the highlight ceiling (~3 EV higher than Matrix), while preview stays normal.
+        Sim base;
+        base.settings.mode = Mode::ShutterPriority;
+        base.settings.lockedShutterNs = 10'000'000;  // 1/100 s
+        base.policy = meterPolicyFor(int(Metering::Matrix));
+        base.channel = true;
+        const Scene flatDim{kDayKey - 3.0, kDayKey - 3.0 + 0.5};
+        base.run(flatDim, 3.0);
+
+        Sim ettr;
+        ettr.settings.mode = Mode::ShutterPriority;
+        ettr.settings.lockedShutterNs = 10'000'000;
+        ettr.policy = meterPolicyFor(int(Metering::Ettr));
+        ettr.channel = true;
+        ettr.run(flatDim, 3.0);
+
+        std::printf("  rawr ETTR S: baseIso=%d ettrIso=%d headroomEv=%.2f previewDelta=%.3f\n",
+                    base.applied.back().iso, ettr.applied.back().iso, double(ettr.ae.last()->headroomEv),
+                    ettr.preview.back() - base.preview.back());
+        assert(ettr.applied.back().shutterNs == 10'000'000);
+        // Body top in frameBins extends +1.75 EV above keyEv (-3.32 EV -> -1.57 EV), leaving ~1.1 EV of true headroom!
+        assert(ettr.applied.back().iso > int(double(base.applied.back().iso) * 1.8));
+        assert(ettr.applied.back().digitalGainEv == 0.0f);              // never uses digital gain for ETTR lift
+        assert(ettr.ae.last()->headroomEv < -0.8f);                     // negative headroom = ETTR lift
+        assert(near(ettr.preview.back(), base.preview.back(), 0.15));   // preview brightness matches Matrix!
+
+        // Case 2: Bright highlight clipping in S + ETTR (dim enough that Matrix wants ~ISO 400, so ISO has downward
+        // room to ISO 100): sensor pulls ISO down (positive headroom) to protect highlights while lifting preview back.
+        Sim ettrBright;
+        ettrBright.settings.mode = Mode::ShutterPriority;
+        ettrBright.settings.lockedShutterNs = 10'000'000;
+        ettrBright.policy = meterPolicyFor(int(Metering::Ettr));
+        ettrBright.channel = true;
+        const Scene brightHl{kDayKey - 3.0, kDayKey - 3.0 + 4.5};  // highlight +4.5 EV above key (~1.5 EV over clip at Matrix)
+        ettrBright.run(brightHl, 3.0);
+        std::printf("  rawr ETTR S bright-HL: iso=%d headroomEv=%.2f hlAtSensor=%.2f (clip=%.2f)\n",
+                    ettrBright.applied.back().iso, double(ettrBright.ae.last()->headroomEv),
+                    brightHl.highlightEv + ettrBright.applied.back().logExposure() + kLumaToChannelEv,
+                    double(kChannelClipEv));
+        assert(ettrBright.ae.last()->headroomEv > 0.5f);  // sensor darkened to save highlights
+        const double hlAtSensor = brightHl.highlightEv + ettrBright.applied.back().logExposure() + kLumaToChannelEv;
+        assert(hlAtSensor < kChannelClipEv + 0.1);  // highlights unclipped on sensor!
+
+        // Case 3: userEv shifts display preview brightness without clipping highlights on sensor.
+        Sim ettrEv;
+        ettrEv.settings.mode = Mode::Auto;
+        ettrEv.policy = meterPolicyFor(int(Metering::Ettr));
+        ettrEv.channel = true;
+        ettrEv.run(flatDim, 3.0, +1.0f);
+        assert(near(ettrEv.preview.back(), base.preview.back() + 1.0, 0.2));
+        const double hlEv = flatDim.highlightEv + ettrEv.applied.back().logExposure() + kLumaToChannelEv;
+        assert(hlEv < kChannelClipEv + 0.1);
+
+        // With a short locked shutter, the dim scene's display target can exceed analog gain by more
+        // than the 3 EV highlight limit. ETTR falls back to the same digital gain as Matrix.
+        Sim atLimit;
+        atLimit.settings.mode = Mode::ShutterPriority;
+        atLimit.settings.lockedShutterNs = 1'000'000;
+        atLimit.settings.limits.isoAnalogMax = 800;
+        atLimit.settings.night = NightLook::Off;
+        atLimit.policy = meterPolicyFor(int(Metering::Ettr));
+        atLimit.channel = true;
+        const double analogCap = std::log2(1'000'000.0 * 800.0);
+        const double veryDimKey = std::log2(double(atLimit.policy.targetKey)) - (analogCap + 4.0);
+        atLimit.run({veryDimKey, veryDimKey + 1.0}, 3.0);
+        const auto& limited = *atLimit.ae.last();
+        assert(limited.request.shutterNs == 1'000'000 && limited.request.iso == 800);
+        assert(limited.request.digitalGainEv == atLimit.settings.limits.maxDigitalGainEv);
+        assert(limited.headroomEv == 0.0f);
+        assert(near(limited.targetLogExposure, analogCap + limited.request.digitalGainEv, 0.01));
+    }
+    // The display and optional darkening lead can both lag the current frame's highlight limit.
+    for (bool leadsDarkening : {false, true}) {
+        Sim ettr;
+        ettr.settings.night = NightLook::Off;
+        ettr.policy = meterPolicyFor(int(Metering::Ettr));
+        ettr.filter.sensorLeadsDarkening = leadsDarkening;
+        ettr.channel = true;
+        const Scene dim{kDayKey - 2.0, kDayKey - 1.5};
+        ettr.run(dim, 3.0);
+
+        const Scene bright{dim.keyEv + 1.25, dim.highlightEv + 1.25};
+        const auto& realized = ettr.applied.back();
+        const double logE = std::log2(double(realized.shutterNs) * double(realized.iso));
+        const FrameBins bins = frameBins(bright, logE);
+        const std::uint64_t timestamp = 1'000'000'000ull + ettr.frame * std::uint64_t(1e9 / ettr.fps);
+        FrameObservation f{bins.luma.data(), kClipEv, logE, double(realized.shutterNs), double(realized.iso), 1.8f, timestamp};
+        f.channelBins = bins.channel.data();
+        const auto reading = readHighlight(f, ettr.policy);
+        const auto metered = meter(f, ettr.settings.night, 0.0f, ettr.policy);
+        assert(reading && metered);
+        const double display = metered->desiredLogExposure - metered->guardEv;
+        const double highlightLimit = std::max(reading->targetEv - reading->sceneEv, display - Controller::kMaxEttrUnderEv);
+        const auto step = ettr.ae.update(f, ettr.settings, 0.0f, ettr.policy, ettr.filter);
+        assert(step && step->targetLogExposure > display + 0.5);
+        const double requested = *ettr.ae.requestLogExposureAt(timestamp);
+        assert(requested <= highlightLimit + 0.01);  // integer shutter and ISO rounding
+    }
+    // The reachable analog cap can be lower than max shutter × analog ISO.
+    {
+        Sim ettr;
+        ettr.settings.night = NightLook::Off;
+        ettr.settings.balanceEv = 1.0f;
+        ettr.settings.flickerPeriodNs = 10'000'000;
+        ettr.policy = meterPolicyFor(int(Metering::Ettr));
+        ettr.channel = true;
+        // Auto balance halves the longest shutter from 66.7 ms. Flicker snapping takes it to 30 ms.
+        const double analogCap = std::log2(30'000'000.0 * 1600.0);
+        const double key = std::log2(double(ettr.policy.targetKey)) - (analogCap - 0.2);
+        ettr.run({key, key + 0.5}, 3.0);
+        const auto& step = *ettr.ae.last();
+        assert(step.request.shutterNs == 30'000'000 && step.request.iso == 1600);
+        assert(step.request.digitalGainEv == 0.0f);
+        assert(step.headroomEv < -0.05f);
+        assert(step.headroomEv > -0.4f);
+    }
     std::puts("rawr_auto_exposure_test ok");
     return 0;
 }

@@ -264,6 +264,8 @@ internal fun ExposureSettings(state: SettingsUiState, dispatch: SettingsDispatch
                             RawrMetering.Average ->
                                 "Whole-frame average. Bright areas pull it darker; no highlight protection"
                             RawrMetering.Highlight -> "Keeps the brightest areas just below white; the rest may go dark"
+                            RawrMetering.Ettr ->
+                                "Exposes the sensor right up to the highlights (in A, S and I) for cleaner shadows; preview and photo stay at normal brightness"
                         }
                     }
                 ) { setAe(ae.copy(metering = it)) }

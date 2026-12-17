@@ -546,4 +546,5 @@ private fun RawrMetering.shortLabel(): String = when (this) {
     RawrMetering.CenterWeighted -> "CTR"
     RawrMetering.Average -> "AVG"
     RawrMetering.Highlight -> "HI"
+    RawrMetering.Ettr -> "ETTR"
 }

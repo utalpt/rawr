@@ -3,6 +3,7 @@
 #include "color/ExposureNormalizer.h"
 #include "color/HdrHeadroomMeter.h"
 #include "color/RawrAutoExposure.h"
+#include "imaging/LoficAutoExposure.h"
 
 #include <mutex>
 #include <optional>
@@ -90,6 +91,8 @@ class SessionFrameCallbacks final : public pipeline::FrameLifecyclePort,
     // rawr auto exposure: metered at slot retire, read by postGainFor.
     mutable std::mutex rawrAeMutex_;
     rawrcam::color::rawr_ae::Controller rawrAe_;
+    rawrcam::imaging::lofic_ae::LiveController loficAe_;
+    std::uint32_t loficAeLogCounter_ = 0;
     std::uint64_t rawrAeCameraGeneration_ = 0;
     bool rawrAeEngaged() const;
     // WB sampler: turns the measured sample into a Manual WB request. Rawr 17U fork.

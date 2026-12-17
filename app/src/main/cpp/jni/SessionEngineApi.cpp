@@ -75,7 +75,7 @@ void setRawrAutoExposure(EngineHandle h, bool enabled, int nightLook, int isoMin
     c.balanceEv = std::isfinite(balanceEv) ? std::clamp(balanceEv, -2.0f, 2.0f) : 0.0f;
     c.maxDigitalGainEv = std::isfinite(maxDigitalGainEv) ? std::clamp(maxDigitalGainEv, 0.0f, 16.0f) : 2.0f;
     c.speed = std::clamp(speed, 0, 2);
-    c.metering = std::clamp(metering, 0, 3);
+    c.metering = std::clamp(metering, 0, 4);
     engine(h)->cameraControls().setRawrAeConfig(c);
 }
 std::string exportCameraControls(EngineHandle h) noexcept {

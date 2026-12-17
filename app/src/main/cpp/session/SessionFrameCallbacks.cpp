@@ -4,6 +4,8 @@
 #include <sys/system_properties.h>
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdlib>
 
@@ -12,6 +14,7 @@
 #include "camera/NativeCameraController.h"
 #include "color/AutoKeyExposure.h"
 #include "image_scopes/types.h"
+#include "imaging/LoficGrab.h"
 #include "session/SessionEngine.h"
 #include "tonemap/TonemapMath.h"
 #include "geometry/StabilizerTuning.h"
@@ -76,6 +79,34 @@ static float rawrAeFocusShare() {
     return share;
 }
 
+static int loficFramesSetting() {
+    static std::atomic<uint32_t> calls{0};
+    static std::atomic<int> cached{4};
+    if ((calls.fetch_add(1, std::memory_order_relaxed) % 60u) == 0u) {
+        char value[PROP_VALUE_MAX]{};
+        int frames = 4;
+        if (__system_property_get("debug.rawr.lofic_frames", value) > 0) frames = std::atoi(value);
+        cached.store(std::clamp(frames, 1, 8), std::memory_order_relaxed);
+    }
+    return cached.load(std::memory_order_relaxed);
+}
+
+static bool loficGuidedSetting() {
+    static std::atomic<uint32_t> calls{0};
+    static std::atomic<bool> cached{true};
+    if ((calls.fetch_add(1, std::memory_order_relaxed) % 60u) == 0u) {
+        char value[PROP_VALUE_MAX]{};
+        cached.store(!(__system_property_get("debug.rawr.lofic_guided", value) > 0 && value[0] == '0'),
+                     std::memory_order_relaxed);
+    }
+    return cached.load(std::memory_order_relaxed);
+}
+
+static int64_t steadyClockNowNs() {
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
+
 bool SessionFrameCallbacks::rawrAeEngaged() const {
     const auto* controller = engine_->cameraControls_.controller();
     return controller && controller->rawrAeContext().engaged;
@@ -85,6 +116,7 @@ void SessionFrameCallbacks::updateRawrAe(const image_scopes::SceneExposureStatsD
                                          const rawrcam::metadata::FrameMetadataSnapshot& metadata,
                                          std::uint64_t timestampNs) {
     namespace ae = rawrcam::color::rawr_ae;
+    namespace lae = rawrcam::imaging::lofic_ae;
     auto* controller = engine_->cameraControls_.controller();
     if (!controller) return;
     const auto context = controller->rawrAeContext();
@@ -93,6 +125,7 @@ void SessionFrameCallbacks::updateRawrAe(const image_scopes::SceneExposureStatsD
     const std::uint64_t generation = metadata.cameraContext ? metadata.cameraContext->cameraContextGeneration : 0;
     if (!context.engaged || generation != rawrAeCameraGeneration_) {
         if (rawrAe_.primed()) rawrAe_.reset();
+        if (loficAe_.primed()) loficAe_.reset();
         rawrAeCameraGeneration_ = generation;
         if (!context.engaged) return;
     }
@@ -101,6 +134,8 @@ void SessionFrameCallbacks::updateRawrAe(const image_scopes::SceneExposureStatsD
         return;
     const auto exposure = rawrFrameExposure(metadata, context.reportedPerRequest);
     if (!exposure) return;
+    const bool loficActive = rawrcam::imaging::LoficGrab::instance().active();
+    const bool loficPhoto = loficActive && !context.video;
     ae::Settings settings;
     settings.enabled = true;
     settings.mode = ae::Mode(std::clamp(context.mode, 0, 2));
@@ -109,10 +144,13 @@ void SessionFrameCallbacks::updateRawrAe(const image_scopes::SceneExposureStatsD
     settings.lockedShutterNs = context.lockedShutterNs;
     settings.lockedIso = context.lockedIso;
     settings.flickerPeriodNs = context.flickerPeriodNs;
-    // HDR+ Bracketed: Rawr AE already underexposes the sensor by what the highlights need, up to settings.headroomEv
-    // (1 EV by default). The bracket's ZSL Underexposure setting raises that ceiling for stills, so a scene like a
-    // bright window gets the headroom it needs; the viewfinder and photo gain lift it back as usual (residual gain).
-    if (const float bracketFloorEv = engine_->hdrHeadroomMaxEv(); bracketFloorEv < 0.0f && !context.video) {
+    if (loficPhoto) {
+        // LOFIC Short already holds highlight headroom; don't underexpose the display key for HDR+ headroom.
+        settings.headroomEv = 0.0f;
+    } else if (const float bracketFloorEv = engine_->hdrHeadroomMaxEv(); bracketFloorEv < 0.0f && !context.video) {
+        // HDR+ Bracketed: Rawr AE already underexposes the sensor by what the highlights need, up to settings.headroomEv
+        // (1 EV by default). The bracket's ZSL Underexposure setting raises that ceiling for stills, so a scene like a
+        // bright window gets the headroom it needs; the viewfinder and photo gain lift it back as usual (residual gain).
         // Low light: every EV of headroom is an EV of shadow noise (the lift amplifies it, and the merge only averages
         // it down by about 2 EV), so the ceiling eases from the setting to kLowLightCeilingEv over two stops once the
         // exposure Rawr AE aims for passes 1/50 s at ISO 1600 (the same thresholds the Camera2 AE meter uses).
@@ -139,20 +177,62 @@ void SessionFrameCallbacks::updateRawrAe(const image_scopes::SceneExposureStatsD
     f.channelBins = stats->channelBins;
     // A spot's bins cover the tapped area only; the night look judges the frame.
     if (context.spotActive) f.frameLogMeanEv = image_scopes::sceneFrameLogMeanEv(*stats);
-    // Matrix leans its key toward the focus area (empty bins when there is none).
-    if (!context.spotActive && context.config.metering == 0) {
+    // Matrix and ETTR lean their display key toward the focus area (empty bins when there is none).
+    if (!context.spotActive && (context.config.metering == 0 || context.config.metering == 4)) {
         f.focusBins = stats->focusBins;
         f.focusShare = rawrAeFocusShare();
     }
     // A tapped spot meters with the default highlight handling.
-    const auto meterPolicy = context.spotActive ? ae::MeterPolicy{} : ae::meterPolicyFor(context.config.metering);
+    auto meterPolicy = context.spotActive ? ae::MeterPolicy{} : ae::meterPolicyFor(context.config.metering);
+    const bool loficEttr = loficPhoto && meterPolicy.ettr && rawrcam::imaging::LoficGrab::liveAeEnabled();
+    const int64_t monoNow = loficActive ? steadyClockNowNs() : 0;
+    auto meter = loficEttr ? rawrcam::imaging::LoficGrab::instance().latestMeterSample(monoNow) : std::nullopt;
+    if (!meter && loficAe_.primed()) loficAe_.reset();
+    if (meter) {
+        // A matched Short sets the sensor limit. Until it arrives, keep the ordinary highlight guard.
+        meterPolicy.ettr = false;
+        meterPolicy.maxGuardEv = 0.0f;
+    }
     // Video upstream: the Slow filter. Rawr 17U fork, responsive video AE (Stabilisation lab, debug.rawr.video_ae_fast):
     // the user's speed, and the sensor leads a darkening so highlights do not clip during the fade.
     const bool responsiveVideo = context.video && rawrcam::geometry::stabilizerTuning().videoAeResponsive;
     auto filterPolicy = ae::filterPolicyForSpeed(context.video && !responsiveVideo ? 0 : context.config.speed);
     filterPolicy.sensorLeadsDarkening = responsiveVideo;
-    if (const auto step = rawrAe_.update(f, settings, context.userEv, meterPolicy, filterPolicy))
+    // A shutter override is temporary. Its frames must not drive the live exposure filter.
+    if (loficPhoto && rawrcam::imaging::LoficGrab::instance().captureExposure().first > 0) return;
+    if (const auto step = rawrAe_.update(f, settings, context.userEv, meterPolicy, filterPolicy)) {
+        if (meter) {
+            // Live samples carry Camera2 result ISO. The solver and the AE limits use request ISO.
+            if (context.reportedPerRequest > 0.0)
+                meter->iso = std::max(1, int(std::lround(meter->iso / context.reportedPerRequest)));
+            lae::SolveConfig lcfg;
+            lcfg.mode = lae::Mode(std::clamp(context.mode, 0, 2));
+            lcfg.shutterMinNs = std::max<int64_t>(20'000, context.shutterMinNs);
+            // Auto/I use the configured ceiling. S uses the user's locked shutter up to the viewfinder limit.
+            lcfg.shutterMaxNs = shutterMax;
+            lcfg.lockedShutterNs = context.lockedShutterNs;
+            lcfg.lockedIso = context.lockedIso;
+            lcfg.isoMin = std::clamp(context.isoMin, lae::kIsoBase, lae::kIsoAnalogMax);
+            lcfg.isoMax = std::clamp(context.isoAnalogMax, lcfg.isoMin, lae::kIsoAnalogMax);
+            lcfg.flickerPeriodNs = context.flickerPeriodNs;
+            lcfg.frames = loficFramesSetting();
+            lcfg.guidedMerge = loficGuidedSetting();
+            const auto lsol = loficAe_.update(*meter, lcfg, uint64_t(monoNow));
+            rawrAe_.overrideRequest(timestampNs, lsol.shutterNs, lsol.iso);
+            controller->setRawrAeRequest(lsol.shutterNs, lsol.iso);
+            if ((loficAeLogCounter_++ % 60u) == 0u) {
+                __android_log_print(
+                    ANDROID_LOG_INFO, "RawrLofic",
+                    "LOFIC_LIVE_AE mode=%d t=%lldus iso=%d shortHeadroomEv=%.2f clipped=%d cost=%.3fdB "
+                    "(base50=%.3fdB) vfTargetLogE=%.2f",
+                    int(lcfg.mode), (long long)(lsol.shutterNs / 1000), lsol.iso, double(lsol.shortHeadroomEv),
+                    lsol.shortWasClipped ? 1 : 0, double(lsol.bestCostDb), double(lsol.baseIsoCostDb),
+                    step->targetLogExposure);
+            }
+            return;
+        }
         controller->setRawrAeRequest(step->request.shutterNs, step->request.iso);
+    }
 }
 
 float SessionFrameCallbacks::postGainFor(const rawrcam::metadata::FrameMetadataSnapshot& metadata) {
@@ -180,7 +260,7 @@ float SessionFrameCallbacks::postGainFor(const rawrcam::metadata::FrameMetadataS
                                                          : 0.0)) < 0.15);
         if (exposure && atRepeating) {
             if (const auto residual = rawrAe_.residualEvFor(metadata.timestampNs, exposure->logExposure()))
-                return std::clamp(std::exp2(*residual), 1.0f / 16.0f, tonemap::kMaxAePostGain);
+                return std::clamp(std::exp2(*residual), 1.0f / 64.0f, tonemap::kMaxAePostGain);
         }
     }
     // Camera2 boost (100 == 1x) shaped by the user cap + HighlightProtection
@@ -278,9 +358,11 @@ std::array<float, 4> SessionFrameCallbacks::sceneMeteringFocus() {
     const auto* controller = engine_->cameraControls_.controller();
     if (!controller) return {};
     const auto context = controller->rawrAeContext();
-    // Matrix only: a spot meters the tapped area itself, the averages and
+    // Matrix and ETTR: a spot meters the tapped area itself, the averages and
     // highlight-weighted keep their whole-frame meaning.
-    if (!context.engaged || context.spotActive || context.config.metering != 0 || !context.focusArea) return {};
+    if (!context.engaged || context.spotActive ||
+        (context.config.metering != 0 && context.config.metering != 4) || !context.focusArea)
+        return {};
     return *context.focusArea;
 }
 

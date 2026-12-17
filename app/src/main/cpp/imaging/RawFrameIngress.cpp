@@ -171,10 +171,14 @@ void RawFrameIngress::drainLocked(AImageReader* reader) {
         // upload, which drops frames under load (the debug build's unoptimised unpack kept ~1 Long in 18, so none
         // met the Shorts' timestamps: LOFIC_NO_PAIR, video 49261). Only while a photo waits (LoficGrab::wanted).
 #ifdef __ANDROID__  // (the host reader test builds this file with stubs, without LoficGrab)
-        if (LoficGrab::instance().wanted()) offerLoficLong(image, ahb, fenceFd, timestamp);
-        // The LOFIC lens's rows (module check, LoficModule.watch), every 90th frame: the Long is unpacked on the GPU,
-        // so the CPU upload that counted them no longer sees it.
-        else if (LoficGrab::instance().active() && (loficRowsCounter_++ % 90u) == 0u) offerLoficLong(image, ahb, fenceFd, -1);
+        if (LoficGrab::instance().wanted()) {
+            offerLoficLong(image, ahb, fenceFd, timestamp);
+        } else if (LoficGrab::instance().active()) {
+            const uint32_t tick = loficRowsCounter_++;
+            const bool checkRows = (tick % 90u) == 0u;
+            const bool checkMeter = (tick % 6u) == 0u && LoficGrab::instance().liveMeterWanted();
+            if (checkRows || checkMeter) sampleLoficLong(image, ahb, fenceFd, timestamp, checkRows, checkMeter);
+        }
         // Rawr 17U fork: RAW video copies every frame here, in sensor order, before the viewfinder takes it.
         if (video::RawVideoWriter::instance().active())
             video::RawVideoWriter::instance().offerFrame(image, ahb, fenceFd, timestamp);
@@ -216,6 +220,31 @@ void RawFrameIngress::offerLoficLong(AImage* image, AHardwareBuffer* ahb, int fe
         // Sampling only (timestampNs < 0): 3072 rows with the root module, 2304 without it.
         LoficGrab::instance().noteRows(rows);
         __android_log_print(ANDROID_LOG_INFO, "RawrCamNative", "LOFIC_LONG_ROWS filled=%u of %d (ingress)", rows, height);
+    }
+    AHardwareBuffer_unlock(ahb, nullptr);
+}
+
+void RawFrameIngress::sampleLoficLong(AImage* image, AHardwareBuffer* ahb, int fenceFd, int64_t timestampNs,
+                                      bool checkRows, bool checkMeter) {
+    int32_t width = 0, height = 0;
+    if (AImage_getWidth(image, &width) != AMEDIA_OK || AImage_getHeight(image, &height) != AMEDIA_OK || width < 4 ||
+        width % 4 != 0 || height <= 0)
+        return;
+    const int fence = fenceFd >= 0 ? dup(fenceFd) : -1;
+    void* address = nullptr;
+    if (AHardwareBuffer_lock(ahb, AHARDWAREBUFFER_USAGE_CPU_READ_OFTEN, fence, nullptr, &address) != 0 || !address) return;
+    const auto* base = static_cast<const uint8_t*>(address);
+    const size_t rowBytes = size_t(width) / 4u * 7u;
+    uint32_t rows = LoficGrab::instance().lastRows();
+    if (checkRows || rows == 0u) {
+        rows = filledRows(base, rowBytes, uint32_t(height));
+        LoficGrab::instance().noteRows(rows);
+        if (checkRows)
+            __android_log_print(ANDROID_LOG_INFO, "RawrCamNative", "LOFIC_LONG_ROWS filled=%u of %d (ingress)", rows,
+                                height);
+    }
+    if (checkMeter && rows >= 16u) {
+        LoficGrab::instance().sampleLiveMeter(timestampNs, base, uint32_t(width), std::min(rows, uint32_t(height)));
     }
     AHardwareBuffer_unlock(ahb, nullptr);
 }

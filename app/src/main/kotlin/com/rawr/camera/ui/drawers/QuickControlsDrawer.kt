@@ -435,7 +435,7 @@ private fun RawrAeRows(quick: ViewfinderQuickState, onQuickEvent: (CaptureQuickE
     val enabled = !quick.locked
     fun set(value: com.rawr.camera.settings.model.RawrAeSettings) = onQuickEvent(CaptureQuickEvent.SetRawrAe(value))
     SegmentedRow(
-        "metering", "Metering", listOf("Matrix", "Centre", "Avg", "High"), ae.metering.ordinal, enabled
+        "metering", "Metering", listOf("Matrix", "Centre", "Avg", "High", "ETTR"), ae.metering.ordinal, enabled
     ) { onQuickEvent(CaptureQuickEvent.SetMetering(RawrMetering.entries[it])) }
     SegmentedRow(
         "night_look", "Night look", RawrNightLook.entries.map { it.label }, ae.nightLook.ordinal, enabled

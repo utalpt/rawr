@@ -311,7 +311,8 @@ enum class RawrMetering(val label: String, val nativeId: Int) {
     Matrix("Matrix", 0),
     CenterWeighted("Centre", 1),
     Average("Average", 2),
-    Highlight("Highlight", 3)
+    Highlight("Highlight", 3),
+    Ettr("ETTR", 4)
 }
 
 /** rawr auto exposure: Auto/S/I solved in the app with Camera2 AE off. On by default. */

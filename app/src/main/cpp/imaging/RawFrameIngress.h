@@ -54,8 +54,11 @@ class RawFrameIngress final {
     uint32_t loficRowsCounter_ = 0;  // Rawr 17U fork: samples the LOFIC Long's rows every 90th frame
     void logImageDescription(AImage* image);
     // Logs RAW_READER_STATS every 120 frames: reader starvation and sensor drops.
-    // Rawr 17U fork: hands the LOFIC Long of this frame to LoficGrab while a LOFIC photo waits.
+    // Rawr 17U fork: hands the LOFIC Long of this frame to LoficGrab while a LOFIC photo waits,
+    // or sparse-samples (Long, Short) for live LOFIC AE / module row checks.
     void offerLoficLong(AImage* image, AHardwareBuffer* ahb, int fenceFd, int64_t timestampNs);
+    void sampleLoficLong(AImage* image, AHardwareBuffer* ahb, int fenceFd, int64_t timestampNs, bool checkRows,
+                         bool checkMeter);
     void recordReaderStats(uint64_t timestampNs);
 
     struct ReaderStats {

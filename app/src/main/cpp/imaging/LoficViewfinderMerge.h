@@ -23,8 +23,12 @@ inline constexpr float kLoficShortSpan = 1023.0f - 64.0f;
 
 inline LoficViewfinderRange loficViewfinderRange(float k, float gain, float maxGain) noexcept {
     if (!(k > 1.0f) || !(gain > 0.0f)) return {};
-    // At most 4 EV over the Long: more would cost the shadows their steps in the 16 bits the frame is written in.
-    const float headroom = std::min({k * kLoficShortSpan / kLoficLongSpan, maxGain / gain, 16.0f});
+    // At gain >= 1.0, cap at 4 EV (16x) above Long clip so shadows keep 12-bit precision below display white.
+    // When live LOFIC ETTR overexposes Long (gain < 1.0, viewfinder darkened back), display white moves up by 1/gain;
+    // scaling the cap by 1/gain preserves the exact same 12-bit precision below display white while keeping up to 4 EV
+    // of highlight rolloff above display white (up to the full Short ceiling).
+    const float maxHeadroom = 16.0f / std::clamp(gain, 1.0f / 64.0f, 1.0f);
+    const float headroom = std::min({k * kLoficShortSpan / kLoficLongSpan, maxGain / gain, maxHeadroom});
     if (!(headroom >= 1.5f)) return {};  // nothing worth a merge (a dark scene on a high gain)
     const float top = kLoficLongBlack + headroom * kLoficLongSpan;
     return {headroom, std::min(1.0f, 65535.0f / top)};
