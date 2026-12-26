@@ -1,5 +1,6 @@
 #pragma once
 
+#include "video/VideoStartGate.h"
 #include "video/HevcLogMetadata.h"
 #include <android/native_window.h>
 #include <media/NdkMediaCodec.h>
@@ -89,6 +90,21 @@ private:
     void configureVideo();
     void configureAudio();
     void drainVideo() noexcept;
+    // Rawr 17U fork: the recording's first frames, held until VideoStartGate decides where the file begins.
+    struct HeldVideo {
+        std::vector<uint8_t> bytes;
+        AMediaCodecBufferInfo info{};
+        int64_t bootPtsUs = 0, arrivedNs = 0;
+    };
+    struct HeldAudio {
+        std::vector<uint8_t> bytes;
+        int64_t ptsUs = 0;  // from originBootUs_, as the muxer takes it
+    };
+    void addVideo(const uint8_t* data, size_t capacity, const AMediaCodecBufferInfo& info, int64_t bootPtsUs);
+    void writeVideoFrame(const uint8_t* data, size_t capacity, const AMediaCodecBufferInfo& info, int64_t bootPtsUs,
+                         int64_t arrivedNs);
+    void openStart(bool fromLast);
+    void writeAudioLocked(const uint8_t* data, size_t size, int64_t ptsUs);
     void onAudioBlock(const AudioInput::Block& block);
     void finishAudio() noexcept;
     void drainAudio(bool untilEos);
@@ -125,6 +141,12 @@ private:
     std::atomic<bool> stopRequested_{false};
     bool started_ = false;
     mutable std::mutex muxerMutex_;
+    std::optional<VideoStartGate> startGate_;  // video thread
+    std::vector<HeldVideo> heldVideo_;         // video thread
+    size_t heldVideoBytes_ = 0;
+    std::vector<HeldAudio> heldAudio_;  // muxerMutex_
+    bool holdingAudio_ = false;         // muxerMutex_
+    int64_t audioFromUs_ = -1;          // muxerMutex_: a moved start drops the sound before it
     mutable std::mutex statsMutex_;
     std::string failure_;
     bool eosTimedOut_ = false;  // Rawr 17U fork: stop ended without the encoder's EOS; clip kept

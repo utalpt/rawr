@@ -409,6 +409,8 @@ rawr_test(raw_reader_drain_test
 target_include_directories(raw_reader_drain_test BEFORE PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/native/reader_stubs")
 
 # Whether a prepared HEVC encoder may be reused, kept, or dropped: pure policy, no MediaCodec.
+rawr_test(video_start_gate_test
+  "${RAWR_ROOT}/tests/native/video_start_gate_test.cpp")
 rawr_test(video_encoder_prewarm_policy_test
   "${RAWR_ROOT}/tests/native/video_encoder_prewarm_policy_test.cpp")
 
