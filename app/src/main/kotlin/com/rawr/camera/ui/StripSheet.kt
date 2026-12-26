@@ -82,7 +82,7 @@ internal fun StripSheet(tag: String, onClose: () -> Unit, content: @Composable B
 /** The bar's place over the picture's foot: the strip's own margins. */
 @Composable
 internal fun KeepsKeysClear(modifier: Modifier, content: @Composable BoxScope.() -> Unit) =
-    Box(modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, bottom = 10.dp), contentAlignment = Alignment.TopCenter, content = content)
+    Box(modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, bottom = 16.dp), contentAlignment = Alignment.TopCenter, content = content)
 
 /** The value in hand, large above the bar ([lift]: above the Fn row too, when that is open over the bar). */
 @Composable

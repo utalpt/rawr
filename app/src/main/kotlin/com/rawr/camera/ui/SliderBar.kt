@@ -111,7 +111,8 @@ internal fun SliderBarView(modifier: Modifier = Modifier, inPlace: Boolean = fal
     if (DockLayout.active && !inPlace) {
         KeepsKeysClear(modifier) {
             StripSheet(tag = "slider_bar_${spec.tag}", onClose = { SliderBar.close() }) {
-                Ruler(spec.autoLabel?.takeIf { spec.onAuto != null }, { SliderBar.touch(); spec.onAuto?.invoke() }) {
+                // AUTO and AF are what they say; a value (EV's 0.0) is where the key goes back to, as in the strip.
+                Ruler(spec.autoLabel?.takeIf { spec.onAuto != null }?.let { if (it.any(Char::isDigit)) "\u21BA $it" else it }, { SliderBar.touch(); spec.onAuto?.invoke() }) {
                     SliderRuler(spec, it) { haptics.detent() }
                 }
             }
