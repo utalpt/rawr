@@ -362,10 +362,10 @@ internal fun CaptureViewfinder(
             .then(if (slotFrame != null) Modifier.size(slotFrame) else Modifier.matchParentSize())
         // Rawr 17U fork: the digital zoom in use, at the bottom of the picture; a tap goes back to 1x.
         // Also on the tele that moves its optics (75-100 mm and on): its zoom changes without a crop, and the chip
-        // went away there in the middle of a grip zoom (rayfon).
+        // went away there in the middle of a grip zoom (rayfon). At rest on 75 mm there is nothing to show.
         val selectedLensForChip = state.capabilities.lenses.firstOrNull { it.id == state.selectedLensId }
-        val movableTele = com.rawr.camera.model.TeleOpticalZoom.supports(selectedLensForChip)
-        if ((digitalZoom > 1.001f || movableTele) && !state.whiteBalancePanelOpen && !LookSheetState.open) {
+        val zoomInUse = com.rawr.camera.model.TeleOpticalZoom.showsZoomChip(selectedLensForChip, state.teleZoomMm, digitalZoom)
+        if (zoomInUse && !state.whiteBalancePanelOpen && !LookSheetState.open) {
             Box(controlFrameModifier.zIndex(2f), contentAlignment = Alignment.BottomCenter) {
                 val zoomShape = CapturePalette.shape(14.dp)
                 // Counted from the 1x, as the stock camera does (iG0Lka): on the 0.6 a 1.4x crop reads 0.8x, on the

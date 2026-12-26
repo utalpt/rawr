@@ -109,6 +109,13 @@ object TeleOpticalZoom {
         else (lens.id.substringBefore(' ').removeSuffix("x").toDoubleOrNull()
             ?: lens.displayName.trim().substringBefore(' ').removeSuffix("x").toDoubleOrNull())?.takeIf { it > 0.0 }
 
+    /**
+     * Rawr 17U fork: whether the viewfinder shows the zoom in use: any digital zoom, or the tele's optics away from 75 mm.
+     * At rest on 75 mm the lens button already says 3.2x, and the chip stayed on the picture for good (Paulo, Dec 26).
+     */
+    fun showsZoomChip(lens: LensCapability?, mm: Int, digitalZoom: Float): Boolean =
+        digitalZoom > 1.001f || supports(lens) && mm > MIN_MM
+
     /** "4.3x DCG" shown as "3.6x DCG" at 85 mm on a lens that moves the optics. */
     fun displayName(lens: LensCapability, mm: Int): String =
         if (!supports(lens)) lens.displayName

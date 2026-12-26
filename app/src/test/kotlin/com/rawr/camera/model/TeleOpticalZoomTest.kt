@@ -76,4 +76,14 @@ class TeleOpticalZoomTwinTest {
         assertEquals("4.3x Normal", TeleOpticalZoom.displayName(lenses[3], 100))
         assertEquals("1x Normal", TeleOpticalZoom.displayName(lenses[0], 85))
     }
+
+    @Test
+    fun theZoomChipIsForAZoomInUse() {
+        val tele = lenses[3]
+        assertFalse(TeleOpticalZoom.showsZoomChip(tele, 75, 1f))
+        assertTrue(TeleOpticalZoom.showsZoomChip(tele, 76, 1f))
+        assertTrue(TeleOpticalZoom.showsZoomChip(tele, 75, 1.2f))
+        assertFalse(TeleOpticalZoom.showsZoomChip(lenses[0], 90, 1f))
+        assertTrue(TeleOpticalZoom.showsZoomChip(lenses[0], 75, 2f))
+    }
 }
