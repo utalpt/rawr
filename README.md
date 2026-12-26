@@ -379,7 +379,7 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
 **Viewfinder and settings**
 - **Studio capture screen** (on by default; Settings > Display & Control > Layout > Classic brings back the
   previous one, described after Minimal): the options chosen before the shot (format, flash, film,
-  multiframe, peaking in Photo; resolution, codec, fps, LOG, format, STAB in Video; LOOK is the key beside Fn, under it held sideways) in a row of keys above the
+  multiframe in Photo; resolution, codec, fps, LOG, format, STAB in Video; LOOK is the key beside Fn, under it held sideways) in a row of keys above the
   picture; under it the exposure values, the lenses, the gallery, the shutter and **Fn**, which opens the other
   options in a row over the picture's foot, with a **DCP** key for the lens's profile (a tap lists them, a long press
   opens Settings > Lens). EDIT, at the end of the Fn row, arranges the screen:

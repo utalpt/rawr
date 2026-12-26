@@ -193,7 +193,7 @@ object DockLayout {
 
     /**
      * An option has a key of its own on this screen (METER, PEAKING, SCOPE), in either row: the VIEW sheet then leaves it
-     * out, so that it is in one place only (Paulo, Dec 25). Hidden with EDIT, it goes back to the sheet.
+     * out, so that it is in one place only (Paulo, Dec 25). Not shown, it is in the sheet.
      */
     fun hasKey(id: String, video: Boolean, night: Boolean): Boolean =
         active && (id != "meter" || (!video && !night)) && !isHidden(modeKey(video, night), id)
@@ -264,7 +264,9 @@ object DockLayout {
     /** Where the rows, columns and lists over the screen are (root pixels) while shown, for the EDIT card. */
     val occupied = androidx.compose.runtime.mutableStateMapOf<String, androidx.compose.ui.geometry.Rect>()
 
-    private val OptIn = setOf("mem")
+    // PEAKING and SCOPE too (Paulo, Dec 26): with them the Fn row had eight or nine keys, their values cut short; they are
+    // in the VIEW sheet (MONITOR, SCOPES), one swipe down on the picture.
+    private val OptIn = setOf("mem", "peaking", "scope")
     private val shownState = mutableStateOf<Map<String, Set<String>>>(emptyMap())
 
     fun isHidden(mode: String, id: String): Boolean =

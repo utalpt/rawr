@@ -619,32 +619,20 @@ internal fun ViewfinderQuickPanel(
                         if (scopeKey) vectorChip()
                     }
                     QuickSheetTab.Scopes -> {
-                        ScopeChip(com.rawr.camera.model.ScopeType.Waveform, "WAVE", chipWidth, state, dispatch)
-                        vectorChip()
                         val waveOn = com.rawr.camera.model.ScopeType.Waveform in state.activeScopes
+                        val wave = if (waveOn) state.waveformMode.keyLabel() else "OFF"
                         RailChip(
-                            value = when (state.waveformMode) {
-                                com.rawr.camera.model.WaveformMode.Luma -> "LUMA"
-                                com.rawr.camera.model.WaveformMode.RgbOverlay -> "RGB"
-                                com.rawr.camera.model.WaveformMode.RgbParade -> "PARADE"
-                            },
-                            label = "WAVE MODE",
-                            active = false,
-                            enabled = waveOn,
-                            description = "Waveform mode ${state.waveformMode.name}. Tap to choose.",
-                            tag = "quick_sheet_wave_mode",
-                            choices = {
-                                com.rawr.camera.model.WaveformMode.entries.map { m ->
-                                    ChoiceItem(when (m) {
-                                        com.rawr.camera.model.WaveformMode.Luma -> "LUMA"
-                                        com.rawr.camera.model.WaveformMode.RgbOverlay -> "RGB"
-                                        com.rawr.camera.model.WaveformMode.RgbParade -> "PARADE"
-                                    }, "", m == state.waveformMode, "wave_mode_${m.name}") { dispatch(com.rawr.camera.architecture.SetWaveformMode(m)) }
-                                }
-                            },
+                            value = wave,
+                            label = "WAVE",
+                            active = waveOn,
+                            enabled = true,
+                            description = "Waveform $wave. Tap to choose.",
+                            tag = CaptureTestTags.scope(com.rawr.camera.model.ScopeType.Waveform.name),
                             width = chipWidth,
-                            help = HELP_SCOPES
-                        ) { dispatch(com.rawr.camera.architecture.ToggleWaveformMode) }
+                            help = HELP_SCOPES,
+                            choices = { scopeChoices(state, dispatch) }
+                        ) {}
+                        vectorChip()
                     }
                     QuickSheetTab.Vf -> {
                         listOf(
@@ -910,7 +898,7 @@ private const val HELP_TONEMAP_S =
 private const val HELP_FALSE_COLOR =
     "False colour: paints the image by exposure level, to judge exposure at a glance."
 private const val HELP_SCOPES =
-    "Scopes: waveform and vectorscope in the corner of the viewfinder. WAVE MODE cycles luma, RGB and parade."
+    "Scopes: waveform and vectorscope in the corner of the viewfinder. WAVE picks luma, RGB or parade."
 private const val HELP_VF =
     "Viewfinder controls: which control groups show (EXPO, INFO), the lens bar layout and its button size. " +
         "Also in Settings > Display."
