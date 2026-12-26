@@ -187,6 +187,12 @@ internal class RendererViewModel(application: Application) : AndroidViewModel(ap
         store.updateSourceCfa(job.id, cfa)
     }
 
+    /** Rawr 17U fork: the export's photo frame. */
+    fun setPhotoFrame(job: RenderJob, choice: String?) {
+        if (state.value.loading || store.busy.value) return
+        store.updatePhotoFrame(job.id, choice)
+    }
+
     fun setLocalTone(job: RenderJob, shadowsEv: Float) {
         if (state.value.loading || store.busy.value) return
         store.updateLocalTone(job.id, shadowsEv)

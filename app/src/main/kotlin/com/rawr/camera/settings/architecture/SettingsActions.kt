@@ -86,6 +86,18 @@ data class SetLightMeter(val enabled: Boolean) : SettingsApplicationAction
 
 data class SetColorRenderProfile(val value: ColorRenderProfile) : SettingsApplicationAction
 
+/**
+ * Rawr 17U fork, the Renderer's Profile list: the whole look at once, so what was picked is what renders. (With the look
+ * engine on, [SetColorRenderProfile] alone left the look as it was.) Film's own values stay. [engine] false: a DNG taken
+ * without the look engine, back on its own rendering.
+ */
+data class SetRendererProfile(
+    val look: LookSettings, val profile: ColorRenderProfile, val lutId: String? = null, val engine: Boolean = true
+) : SettingsApplicationAction
+
+/** Rawr 17U fork: RAWR 17U LUMA goes when the Renderer's tone mapping leaves RAWR. */
+data object LeaveRendererLuma : SettingsApplicationAction
+
 data class SelectUserLutProfile(val profileId: String) : SettingsApplicationAction
 
 /** Selects the AgX render profile with this preset. */

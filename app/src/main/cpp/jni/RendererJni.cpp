@@ -39,6 +39,7 @@
 #include "tonemap/ColorRenderProfile.h"
 #include "renderer/ExifTranspose.h"
 #include "renderer/LoficRenderExposure.h"
+#include "renderer/LumaMeter.h"
 #include "renderer/RendererEngine.h"
 #include "renderer/SceneKeyMeter.h"
 #include "vulkan/VulkanDispatch.h"
@@ -64,6 +65,14 @@ struct Session {
         std::optional<rawrcam::renderer::SceneKey> key;
     };
     std::optional<MeasuredKey> measuredKey;
+    // Rawr 17U fork: what RAWR 17U LUMA would do to this DNG, per shading / white balance / night look.
+    struct MeasuredLuma {
+        bool shading = false;
+        std::array<float, 3> whiteBalance{};
+        int night = 1;
+        std::optional<rawrcam::renderer::LumaMeasurement> luma;
+    };
+    std::optional<MeasuredLuma> measuredLuma;
     std::unique_ptr<rawrcam::renderer::RendererEngine> engine;
     std::atomic<rawrcam::renderer::RendererEngine*> activeEngine{nullptr};
     std::string cache, files, lib;
@@ -138,6 +147,65 @@ void resolveAdaptiveTone(Session& s, rawrcam::renderer::RenderOptions& o, float 
                                                                           s.measuredKey->key->highlightEv,
                                                                           std::max(tone.aePostGain, 1.0e-6f), policy)
                                            : tonemap::AdaptiveToneParams{};
+}
+
+// Rawr 17U fork: RAWR 17U LUMA in the Renderer (recipe "rawr17uLuma"). A photo taken with it carries what it did
+// ("scene17u"; its exposure is already in aePostGain), any other Rawr DNG is metered here. Another look on a photo
+// taken with LUMA gives its extra exposure back.
+void applyLuma(Session& s, Json& json, rawrcam::renderer::RenderOptions& o) {
+    auto& c = o.context;
+    if (!s.source.rawr || !c.look) return;
+    Json scene(json.e, json.child("scene17u"));
+    const bool captured = scene.number("version", 0) >= 1;
+    const bool on = json.flag("rawr17uLuma", false);
+    if (!on && !captured) return;
+    rawrcam::color::luma17u::SceneTone tone{};
+    float gainEv = 0.0f;
+    const char* from = "photo";
+    if (captured) {
+        const auto value = [&](const char* key, float most) {
+            const float v = float(scene.number(key, 0));
+            return std::isfinite(v) ? std::clamp(v, 0.0f, most) : 0.0f;
+        };
+        tone = {value("liftEv", 2.0f),         value("shadows", 100.0f),  value("rangeCut", 8.0f),
+                value("highlightsCut", 100.0f), value("blacksEv", 2.0f), value("blue", 1.0f)};
+        if (!on) gainEv = -tone.liftEv;
+    } else {
+        const int night = int(json.number("rawr17uNight", 1));
+        if (!s.measuredLuma || s.measuredLuma->shading != o.shading || s.measuredLuma->whiteBalance != s.source.wb ||
+            s.measuredLuma->night != night)
+            s.measuredLuma = Session::MeasuredLuma{
+                o.shading, s.source.wb, night,
+                rawrcam::renderer::measureLuma(s.source, o.shading, s.source.wb,
+                                               rawrcam::color::math::cameraToWorkingColumnMajor(s.source.cameraToSrgb),
+                                               rawrcam::color::rawr_ae::nightLookFromId(night))};
+        if (!s.measuredLuma->luma) return;
+        tone = s.measuredLuma->luma->tone;
+        gainEv = tone.liftEv;
+        from = "metered";
+    }
+    auto& t = c.tonemapParams;
+    t.aePostGain = std::clamp(float(t.aePostGain) * std::exp2(gainEv), 1.0e-3f, 64.0f);
+    if (c.ultraHdrEnabled)
+        c.gainmapParams.hdrExposure =
+            c.filmEnabled ? std::exp2(rawrcam::color::filmExposureEv(c.filmLook, float(t.aePostGain), float(t.exposureEV)))
+                          : float(t.aePostGain) * std::exp2(float(t.exposureEV));
+    if (on) {
+        rawrcam::tonemap_integration::addSceneTone(*c.look, tone.shadows, tone.rangeCut, tone.highlightsCut, tone.blacksEv);
+        rawrcam::tonemap_integration::addSceneBlue(*c.look, tone.blue);
+        o.develop.look = c.look;
+        t.exposureNote.tuned17u = 1;
+        t.exposureNote.brightLiftEv = tone.liftEv;
+        t.exposureNote.sceneShadows = tone.shadows;
+        t.exposureNote.sceneRangeCut = tone.rangeCut;
+        t.exposureNote.sceneHighlightsCut = tone.highlightsCut;
+        t.exposureNote.sceneBlacksEv = tone.blacksEv;
+        t.exposureNote.sceneBlue = tone.blue;
+    }
+    __android_log_print(ANDROID_LOG_INFO, "RawrRenderer",
+                        "LUMA_DNG on=%d from=%s lift=%.2f shadows=%.0f range=-%.1f highlights=-%.0f blacks=-%.2f blue=%.2f gain=%.2f",
+                        int(on), from, double(tone.liftEv), double(tone.shadows), double(tone.rangeCut),
+                        double(tone.highlightsCut), double(tone.blacksEv), double(tone.blue), double(t.aePostGain));
 }
 
 rawrcam::renderer::RenderOptions options(JNIEnv* env, jstring recipe, int workingW, int workingH, int outputW,
@@ -416,6 +484,7 @@ Java_com_rawr_camera_renderer_RendererNative_render(JNIEnv* e, jobject, jlong id
         s->source.wb = {wb[0], (wb[1] + wb[2]) * .5f, wb[3]};
         array("cameraToLinearSrgbRowMajor", s->source.cameraToSrgb.data(), 9);
         s->source.dcpWeight1 = std::clamp(float(frame.number("calibrationWeight1", s->source.dcpWeight1)), 0.0f, 1.0f);
+        applyLuma(*s, recipeJson, o);
         // Rawr 17U fork: float DNGs from other apps (LOFIC) leave the Long several
         // stops under a normal exposure (the phone tone-maps it up). The gain
         // puts the scene key at the Natural target, 1x..64x (the tonemapper's

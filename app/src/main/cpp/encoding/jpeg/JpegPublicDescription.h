@@ -59,19 +59,23 @@ inline OutputParameters outputParametersFrom(const develop::DevelopSettings& dev
 // Rawr 17U fork (Paulo, Dec 23: two builds gave half a stop apart and the files could not say why): the exposure mode,
 // metering and EV of the shot.
 inline std::string formatExposureNote(const tonemap::ExposureNote& note) {
-    if (note.mode < 0) return {};
+    // The Renderer does not know the mode, only what RAWR 17U LUMA did.
+    if (note.mode < 0 && note.tuned17u == 0) return {};
     static constexpr const char* kModes[] = {", auto", ", shutter priority", ", ISO priority", "manual", "device AE"};
     static constexpr const char* kMetering[] = {"Matrix", "Centre", "Average", "Highlight", "Spot"};
     std::ostringstream out;
-    out << "Exposure:\n- Mode: ";
-    if (note.mode <= 2) out << "Rawr AE";
-    out << kModes[std::clamp(note.mode, 0, 4)] << '\n';
-    if (note.mode <= 2) {
+    out << "Exposure:\n";
+    if (note.mode >= 0) {
+        out << "- Mode: ";
+        if (note.mode <= 2) out << "Rawr AE";
+        out << kModes[std::clamp(note.mode, 0, 4)] << '\n';
+    }
+    if (note.mode >= 0 && note.mode <= 2) {
         out << "- Metering: " << kMetering[std::clamp(note.metering, 0, 4)];
         if (note.metering == 0 && note.focusArea != 0) out << ", leaning to the focus area";
         out << '\n';
     }
-    if (note.mode != 3) out << "- EV: " << std::showpos << std::fixed << std::setprecision(2) << note.userEv << '\n';
+    if (note.mode >= 0 && note.mode != 3) out << "- EV: " << std::showpos << std::fixed << std::setprecision(2) << note.userEv << '\n';
     if (note.mode <= 2 && note.tuned17u != 0) {
         out << "- RAWR 17U LUMA: exposure " << std::showpos << std::fixed << std::setprecision(2) << note.brightLiftEv
             << " EV, shadows " << std::setprecision(0) << note.sceneShadows;

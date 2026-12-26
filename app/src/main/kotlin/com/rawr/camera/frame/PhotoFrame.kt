@@ -77,6 +77,13 @@ data class FrameConfig(
     val keepOriginal: Boolean = true
 )
 
+/** This frame with one picture's own choice: "off", a [FrameStyle] id, or null for the frame as it is set. */
+fun FrameConfig.choosing(choice: String?): FrameConfig = when (choice) {
+    null -> this
+    "off" -> copy(enabled = false)
+    else -> FrameStyle.entries.firstOrNull { it.id == choice }?.let { copy(enabled = true, style = it) } ?: this
+}
+
 /** What a photo says about itself, read from its EXIF. */
 data class FrameInfo(
     val focal: String = "",
@@ -594,8 +601,8 @@ object PhotoFrames {
     private val main = Handler(Looper.getMainLooper())
 
     /** Called when a photo's JPEG is in the gallery. [onFramed] gets the framed file's place, on the main thread. */
-    fun onPublished(context: Context, uri: Uri, quality: Int, look: String, merged: Boolean = false, onFramed: (Uri) -> Unit = {}) {
-        val config = FrameStore.load(context)
+    fun onPublished(context: Context, uri: Uri, quality: Int, look: String, merged: Boolean = false, choice: String? = null, onFramed: (Uri) -> Unit = {}) {
+        val config = FrameStore.load(context).choosing(choice)
         if (!config.enabled) return
         val app = context.applicationContext
         worker.execute {

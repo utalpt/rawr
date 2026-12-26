@@ -225,6 +225,8 @@ struct MeterPolicy {
     // What a bright view seen from the shade (viewHighlightsCut) takes off it, and that view's base range (0 = unknown).
     float brightViewLessEv = 0.0f;
     float viewBaseRange = 0.0f;
+    // What a cloudy scene (cloudySceneWeight) takes off it.
+    float brightCloudyLessEv = 0.0f;
     // This half and the look's shadows ease in earlier: against the sun most of the frame is shade, so the scene meters
     // well under the light there is (EV100 11.7 at 17:15 with the sun on the sea, where a quarter of it was too little).
     float backlitEv100Low = 9.0f;
@@ -308,6 +310,7 @@ struct Metered {
     float brightLiftEv = 0.0f;  // >= 0, Rawr 17U fork
     float guardRecoverEv = 0.0f;  // >= 0, Rawr 17U fork: MeterPolicy::guardRecoverShare of guardEv
     float brightOverEv = 0.0f;  // >= 0, Rawr 17U fork: what brightFullEv adds to the two above
+    float cloudy = 0.0f;  // 0..1, Rawr 17U fork: cloudySceneWeight
     float dimLiftEv = 0.0f;  // >= 0, Rawr 17U fork
     float dimOverEv = 0.0f;  // the part of dimLiftEv the highlights have no room for
     float dimScale = 1.0f;   // MeterPolicy::dimDarkScale as eased by the light
@@ -344,6 +347,15 @@ inline float viewHighlightsCut(float brightTenthEv, float baseRange) noexcept {
     constexpr float kLowEv = 1.8f, kHighEv = 2.6f, kFullRange = 7.8f, kNoneRange = 9.0f;
     const float most = baseRange > 0.0f ? kMost * (1.0f - lightWeight(baseRange, kFullRange, kNoneRange)) : kUnknownRange;
     return most * lightWeight(brightTenthEv, kLowEv, kHighEv);
+}
+
+// Rawr 17U fork: how far a scene is a cloudy one, 0..1: no sunlit part in it (scene EV100 plus how far the highlights stand
+// over the key's white) and not the wide base range (stops, 0 = unknown) of a low sun in the frame. From photos (Dec 26):
+// clouds at 11.7 (beach) and, worked out from a user's two photos, about 12 to 13.2; sunlit ones of Dec 24-25 13.5 to 16.1.
+// Matters only where the look brightens past what the highlights leave room for.
+inline float cloudySceneWeight(float ev100, double highlightNeedEv, float baseRange) noexcept {
+    const float sunlit = lightWeight(ev100 + float(std::max(0.0, highlightNeedEv)), 13.0f, 14.0f);
+    return (1.0f - sunlit) * (1.0f - lightWeight(baseRange, 7.8f, 9.0f));
 }
 
 // Rawr 17U fork: how much help the shade of a bright view needs, 0..1, by how dark its darkest tenth is. From photos' DNGs
@@ -525,9 +537,12 @@ inline std::optional<Metered> meter(const FrameObservation& f, NightLook look, f
         m.darkTenthEv = float(double(*tenth) - f.logExposure + guarded + double(m.brightLiftEv) + double(m.guardRecoverEv) +
                               double(m.brightOverEv) + double(m.dimLiftEv) - std::log2(double(p.midGray)));
     // After brightTenthEv, which decides it: the view is judged as before, so the cut does not follow its own effect.
-    if (p.brightViewLessEv > 0.0f)
-        m.brightOverEv = std::max(0.0f, m.brightOverEv - p.brightViewLessEv *
-                                            viewHighlightsCut(m.brightTenthEv, p.viewBaseRange) / kViewHighlightsMost);
+    // Under cloud the cloudy scene's share stands in for the view's, never both.
+    if (p.brightViewLessEv > 0.0f || p.brightCloudyLessEv > 0.0f) {
+        m.cloudy = cloudySceneWeight(m.sceneEv100, m.highlightNeedEv, p.viewBaseRange);
+        const float view = p.brightViewLessEv * viewHighlightsCut(m.brightTenthEv, p.viewBaseRange) / kViewHighlightsMost;
+        m.brightOverEv = std::max(0.0f, m.brightOverEv - std::max(view, p.brightCloudyLessEv * m.cloudy));
+    }
     m.desiredLogExposure =
         guarded + double(m.brightLiftEv) + double(m.guardRecoverEv) + double(m.brightOverEv) + double(m.dimLiftEv) + double(userEv);
     return m;

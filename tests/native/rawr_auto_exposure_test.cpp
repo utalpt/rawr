@@ -1,4 +1,5 @@
 #include "color/RawrAutoExposure.h"
+#include "color/LumaScene.h"
 
 #include <array>
 #include <cassert>
@@ -790,11 +791,37 @@ int main() {
     assert(viewHighlightsCut(2.6f, 9.78f) == 0.0f);                                        // sunset
     assert(viewHighlightsCut(1.6f, 4.3f) == 0.0f);                                         // open beach
     assert(viewHighlightsCut(2.87f, 0.0f) == 20.0f);                                       // base range unknown
+    // Rawr 17U fork, cloudySceneWeight: Dec 24 to 26.
+    assert(cloudySceneWeight(11.7f, -0.58, 4.4f) == 1.0f);                                                   // cloudy beach
+    assert(cloudySceneWeight(11.4f, 1.0, 6.5f) == 1.0f && cloudySceneWeight(12.0f, 1.16, 7.0f) > 0.85f);     // a user's two
+    assert(cloudySceneWeight(14.0f, 0.86, 5.5f) == 0.0f && cloudySceneWeight(12.6f, 1.65, 6.7f) == 0.0f);    // sun outside
+    assert(cloudySceneWeight(14.1f, -0.15, 4.6f) == 0.0f && cloudySceneWeight(14.7f, -1.71, 3.9f) == 0.0f);  // open sun
+    assert(cloudySceneWeight(10.6f, 2.4, 9.8f) == 0.0f);                                                     // low sun in the frame
+    // Rawr 17U fork, RAWR 17U LUMA as one step (LumaScene.h): a cloudy beach takes half, open sun and night all of it.
+    {
+        namespace luma = rawrcam::color::luma17u;
+        MeterPolicy p;
+        luma::applyPolicy(p, true, 4.4f);
+        Metered beach;
+        beach.sceneEv100 = 11.7f, beach.highlightNeedEv = -0.58, beach.cloudy = 1.0f;
+        beach.brightLiftEv = 0.15f, beach.brightOverEv = 0.20f, beach.brightTenthEv = 1.4f, beach.darkTenthEv = -2.0f;
+        const auto cloud = luma::sceneTone(beach, p, 4.4f);
+        assert(near(cloud.liftEv, 0.35, 1e-4) && near(cloud.shadows, 15.0, 1.0) && near(cloud.blue, 0.5, 1e-4));
+        Metered sun;
+        sun.sceneEv100 = 14.7f, sun.highlightNeedEv = -1.7, sun.brightLiftEv = 0.8f;
+        const auto open = luma::sceneTone(sun, p, 4.0f);
+        assert(near(open.shadows, 40.0, 1e-3) && open.rangeCut == 0.0f && near(open.blue, 1.0, 1e-4));
+        // The garden of Dec 24, 18:58: +11 in the camera, with or without the cloudy rule.
+        Metered night;
+        night.sceneEv100 = -3.0f, night.cloudy = 1.0f, night.dimLiftEv = 0.44f, night.dimScale = 0.6f;
+        assert(near(luma::sceneTone(night, p, 6.0f).shadows, 11.0, 0.2));
+    }
     // Rawr 17U fork, Metered::brightTenthEv: how far over mid-grey the brightest tenth is shown, with the guard and the
     // lifts counted in and the user's EV not.
     {
         struct Tenth { float ev; double keyShownEv; float overEv; };
-        const auto tenth = [](double share, double overKeyEv, float full, float userEv, float less = 0.0f, float range = 0.0f) {
+        const auto tenth = [](double share, double overKeyEv, float full, float userEv, float less = 0.0f, float range = 0.0f,
+                              float cloudyLess = 0.0f, double seconds = 1.0 / 3500.0) {
             constexpr double kKey = -4.0;
             std::vector<std::uint32_t> bins(rawrcam::color::kSceneKeyBins, 0u);
             const auto bin = [](double ev) {
@@ -806,11 +833,12 @@ int main() {
             FrameObservation f;
             f.weightedBins = bins.data();
             f.clipLumaEv = 0.0f;
-            f.shutterNs = 1e9 / 3500.0;
+            f.shutterNs = 1e9 * seconds;
             f.iso = 50.0;
             f.aperture = 1.67f;
             f.logExposure = std::log2(f.shutterNs * f.iso);
             MeterPolicy p;
+            p.brightCloudyLessEv = cloudyLess;
             p.brightFullEv = full;
             p.brightViewLessEv = less;
             p.viewBaseRange = range;
@@ -832,6 +860,13 @@ int main() {
         const auto view = tenth(0.3, 3.0, 0.7f, 0.0f, 0.2f, 6.6f);
         assert(near(view.overEv, lifted.overEv - 0.2, 0.01) && near(view.ev, lifted.ev, 1e-5));
         assert(near(view.keyShownEv, lifted.keyShownEv - 0.2, 0.01));
+        // Under cloud half of the lift, once: the view's share is not taken off as well. In the sun, and by default, all of it.
+        const auto cloud = [&](float cloudyLess, double seconds, float range) {
+            return tenth(0.05, 1.0, 0.7f, 0.0f, 0.2f, range, cloudyLess, seconds).overEv;
+        };
+        assert(near(cloud(0.0f, 1.0 / 900.0, 4.4f) - cloud(0.35f, 1.0 / 900.0, 4.4f), 0.35, 0.01));
+        assert(cloud(0.35f, 1.0 / 12000.0, 4.4f) == cloud(0.0f, 1.0 / 12000.0, 4.4f));
+        assert(cloud(0.35f, 1.0 / 900.0, 9.8f) == cloud(0.0f, 1.0 / 900.0, 9.8f));
         // Not a wide scene (a sunset), nor one whose bright part is small.
         assert(tenth(0.3, 3.0, 0.7f, 0.0f, 0.2f, 9.8f).overEv == lifted.overEv);
         assert(tenth(0.05, 3.0, 0.7f, 0.0f, 0.2f, 6.6f).overEv == tenth(0.05, 3.0, 0.7f, 0.0f).overEv);

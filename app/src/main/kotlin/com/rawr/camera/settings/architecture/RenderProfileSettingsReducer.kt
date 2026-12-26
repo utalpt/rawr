@@ -191,3 +191,18 @@ private fun SettingsUiState.updateLutProfile(
     val profiles = values.userLutProfiles.map { if (it.id == profileId) transform(it) else it }
     return withValues(values.copy(userLutProfiles = profiles))
 }
+
+/** Rawr 17U fork: see [SetRendererProfile]. */
+internal fun reduceRendererProfile(state: SettingsUiState, action: SettingsApplicationAction): SettingsUiState {
+    val v = state.values
+    return state.withValues(when (action) {
+        is SetRendererProfile -> v.copy(
+            lookEngineEnabled = action.engine,
+            look = if (action.engine) action.look.copy(filmOn = false, film = v.filmValues(), filmPresetId = v.filmPresetId()) else null,
+            colorRenderProfile = action.profile,
+            selectedUserLutProfileId = action.lutId.takeIf { action.profile == ColorRenderProfile.UserLut }
+        )
+        is LeaveRendererLuma -> v.copy(look = v.look?.copy(daylight = false))
+        else -> v
+    })
+}

@@ -52,6 +52,7 @@ class PersistentSettingsController(
             is DeleteUserLutProfile, is SetUserLutInputGamut, is SetUserLutInputTransfer,
             is SetUserLutOutputGamut, is SetUserLutOutputTransfer, is SetUserLutAfterAction -> reduceRenderProfileSettings(state, action)
 
+            is SetRendererProfile, is LeaveRendererLuma -> reduceRendererProfile(state, action)
             is SetAgxPreset -> state.withValues(state.values.withRenderProfile(
                 com.rawr.camera.model.RenderProfileSelection.Agx(action.preset)))
             is SetAgxValue -> state.withValues(state.values.withAgxValue(action.parameter, action.value))

@@ -40,7 +40,13 @@ inline std::string resolvedRecipe(const tonemap::TonemapParams& tone, float gain
 #define RAWR_FILM_FIELD(type, name) out << ",\"" #name "\":" << film.name;
 #include "tonemap/FilmLookFields.inc"
 #undef RAWR_FILM_FIELD
-    out << "}}";
+    out << "}";
+    // Rawr 17U fork: what RAWR 17U LUMA did to this photo, for the Renderer. aePostGain already has liftEv.
+    if (const auto& note = tone.exposureNote; note.mode >= 0 && note.mode <= 2 && note.tuned17u != 0)
+        out << ",\"scene17u\":{\"version\":1,\"liftEv\":" << note.brightLiftEv << ",\"shadows\":" << note.sceneShadows
+            << ",\"rangeCut\":" << note.sceneRangeCut << ",\"highlightsCut\":" << note.sceneHighlightsCut
+            << ",\"blacksEv\":" << note.sceneBlacksEv << ",\"blue\":" << note.sceneBlue << "}";
+    out << "}";
     return out.str();
 }
 }  // namespace rawrcam::capture::persistence

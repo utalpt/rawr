@@ -44,10 +44,54 @@ internal object RendererRecipe {
         return json.toString()
     }
 
+    /** Rawr 17U fork: the export's photo frame: "off", a FrameStyle id, or null for the camera's own setting. */
+    fun photoFrame(draft: String): String? =
+        runCatching { JSONObject(draft).optString("photoFrame") }.getOrNull()?.takeIf { it.isNotBlank() }
+
+    fun withPhotoFrame(draft: String, choice: String?): String =
+        JSONObject(draft).apply { if (choice == null) remove("photoFrame") else put("photoFrame", choice) }.toString()
+
+    /**
+     * Rawr 17U fork: [frozen] with what RAWR 17U LUMA did to the photo ("scene17u"), so the Renderer opens it as the
+     * camera's JPEG. New DNGs carry it ([resolved]); from Dec 24 to 26 it is only in the details' text ([details], the
+     * line after "RAWR 17U LUMA:"). A photo taken with the look on but untouched by it (manual exposure) gets zeros.
+     */
+    fun withLumaScene(frozen: JSONObject, resolved: JSONObject?, details: String?): JSONObject {
+        val scene = resolved?.optJSONObject("scene17u") ?: details?.let(::lumaSceneFromDetails)
+        if (scene != null) frozen.put("scene17u", scene).put("rawr17uLuma", true)
+        else if (frozen.optBoolean("rawr17uLuma", false)) frozen.put("scene17u", JSONObject().put("version", 1))
+        return frozen
+    }
+
+    /** "exposure +0.70 EV, shadows +28, range -2.0 stops, highlights -46, blacks -0.83 EV, blue +100%". */
+    fun lumaSceneFromDetails(line: String): JSONObject? {
+        fun at(name: String): Double =
+            Regex("$name ([+-]?[0-9.]+)").find(line)?.groupValues?.get(1)?.toDoubleOrNull()?.let(Math::abs) ?: 0.0
+        if (!line.contains("exposure ") || !line.contains("shadows ")) return null
+        return JSONObject().put("version", 1).put("liftEv", at("exposure")).put("shadows", at("shadows"))
+            .put("rangeCut", at("range")).put("highlightsCut", at("highlights")).put("blacksEv", at("blacks"))
+            .put("blue", at("blue") / 100.0)
+    }
+
+    private const val LUMA_DETAILS = "RAWR 17U LUMA: "
+
+    /** That line in the DNG's details; they sit in the file's head, before the picture. */
+    fun lumaDetails(file: java.io.File): String? = runCatching {
+        val head = file.inputStream().use { input ->
+            val buffer = ByteArray(1 shl 20)
+            var read = 0
+            while (read < buffer.size) { val n = input.read(buffer, read, buffer.size - read); if (n < 0) break; read += n }
+            String(buffer, 0, read, Charsets.ISO_8859_1)
+        }
+        val at = head.indexOf(LUMA_DETAILS).takeIf { it >= 0 } ?: return@runCatching null
+        head.substring(at + LUMA_DETAILS.length, minOf(head.length, at + 200)).takeWhile { it >= ' ' && it != '\\' }
+    }.getOrNull()
+
     /** Capture metadata every draft carries from its source, whatever the editor settings. */
     private val sourceKeys =
         listOf("aePostGain", "adaptiveTone", "localTone", "capturedAutoKeyExposure", "timestampNs", "resolvedFrame", "loficAgxRange",
-            "meterSceneKey", "meterSceneKeyNight", "meterSceneKeyEv")  // Rawr 17U fork: a multi-lens DNG's gain is metered by the Renderer
+            "meterSceneKey", "meterSceneKeyNight", "meterSceneKeyEv",  // Rawr 17U fork: a multi-lens DNG's gain is metered by the Renderer
+            "scene17u", "rawr17uNight")  // and what RAWR 17U LUMA did to the photo, or the night look to meter it with
 
     /** Capture-time adaptive shadow lift in a draft or source recipe; null when it carries none. */
     fun adaptiveLift(recipe: String): Float? = runCatching {
@@ -114,6 +158,7 @@ internal object RendererRecipe {
             ?.takeIf { it.isNotBlank() }?.let { draft.put("adaptiveToneMode", it) }
         runCatching { JSONObject(previousDraft).takeIf { it.has("localToneShadowsEv") }?.getDouble("localToneShadowsEv") }
             .getOrNull()?.let { draft.put("localToneShadowsEv", it) }
+        photoFrame(previousDraft)?.let { draft.put("photoFrame", it) }
         return withSourceCfa(draft.toString(), sourceCfa(previousDraft))
     }
 
@@ -419,6 +464,7 @@ internal object RendererRecipe {
             look = if (j.optBoolean("lookEngine", false))
                 com.rawr.camera.settings.model.LookSettings.fromRecipe(
                     j.optString("lookControls"), j.optString("lookLut"), profile, selected)
+                    .copy(daylight = j.optBoolean("rawr17uLuma", false))
             else null,
             photoDenoise = DenoiseConfig.fromLegacy(
                 enabled = j.optBoolean("denoiseEnabled", false),

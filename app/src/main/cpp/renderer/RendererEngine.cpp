@@ -1100,7 +1100,7 @@ std::vector<uint8_t> RendererEngine::render(DngSource& source, const std::string
     if (context.look) {
         const auto dr = tonemap_integration::decodeDynamicRange(*context.look);
         if (dr.active())
-            linearKey << ",dr:" << dr.target << ',' << dr.shadows << ',' << dr.highlights << ',' << dr.detail << ','
+            linearKey << ",dr:" << dr.target << ',' << dr.shadows << ',' << dr.highlights << ',' << dr.detail << ',' << dr.blacks << ','
                       << dr.dehazeStrength << ',' << dr.dehazeDistance << ',' << context.tonemapParams.aePostGain << ','
                       << context.tonemapParams.exposureEV;
     }

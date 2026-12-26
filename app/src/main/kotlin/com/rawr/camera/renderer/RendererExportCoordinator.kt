@@ -129,7 +129,7 @@ internal class RendererExportCoordinator(
                 }
                 if (resume && job.status == "Publishing" && job.output.isNotEmpty()) {
                     val uri = job.output.toUri()
-                    output.publish(uri, sourceTaken(job.runRecipe))
+                    output.publish(uri, sourceTaken(job.runRecipe), job.runRecipe)
                     job = job.copy(status = "Complete"); repository.save(job)
                     runCatching { RendererService.completed(context, visible(), uri) }
                     removeCompleted(job); return@withLock
@@ -165,7 +165,7 @@ internal class RendererExportCoordinator(
                         .put("deviceMake", Build.MANUFACTURER)
                         .put("deviceModel", com.rawr.camera.integration.DeviceNames.marketingModel())
                         .put("filmDescription", if (decoded.filmOn()) decoded.filmValues().describeFilm() else "")
-                        .put("rendererDisplayName", decoded.captureRendererDisplayName())
+                        .put("rendererDisplayName", RendererProfiles.exportName(decoded))
                         .apply { if (sourceTaken != null) put("sourceTakenMillis", sourceTaken) })
                 }.toString()
                 job = job.copy(runRecipe = exportRecipe); repository.save(job)
@@ -184,7 +184,7 @@ internal class RendererExportCoordinator(
                 mutableProgress.value = 99
                 check(!cancelled) { "Cancelled" }
                 repository.save(job.copy(status = "Publishing"))
-                output.publish(uri, sourceTaken)
+                output.publish(uri, sourceTaken, job.runRecipe)
                 mutableProgress.value = 100
                 job = job.copy(status = "Complete"); repository.save(job)
                 mutableCompletion.value = uri.toString()

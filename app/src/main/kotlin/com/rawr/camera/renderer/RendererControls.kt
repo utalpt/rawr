@@ -243,7 +243,8 @@ private fun EditorGroup(title: String, enabled: Boolean? = null, onEnabled: (Boo
 internal fun RendererControls(stage: RendererStage, v: SettingsValues, dispatch: SettingsDispatch,
                               job: RenderJob, resolution: (Double)->Unit, importLut: (String?)->Unit,
                               shadowLift: (AutoKeyExposure)->Unit = {}, localTone: (Float)->Unit = {},
-                              sourceCfa: (RendererRecipe.SourceCfa)->Unit = {}, floatSource: Boolean = false) {
+                              sourceCfa: (RendererRecipe.SourceCfa)->Unit = {}, floatSource: Boolean = false,
+                              photoFrame: (String?)->Unit = {}) {
     fun send(a: SettingsAction)=dispatch.invoke(a)
     @Composable fun tone(p: ImageToneNumericParameter) {
         val s=p.reviewSpec();val t=v.activeImageTone()
@@ -389,6 +390,7 @@ internal fun RendererControls(stage: RendererStage, v: SettingsValues, dispatch:
             RendererStage.RENDER -> {
                 val mode=if(v.filmOn())"Film Sim" else if(v.colorRenderProfile==ColorRenderProfile.AgX)"AgX" else "RAWR"
                 EditorChoice("Tone Mapping",mode,listOf("RAWR","AgX","Film Sim")){
+                    if(it!=0)send(LeaveRendererLuma)
                     send(SetFilmSimEnabled(it==2))
                     if(it==0)send(SetColorRenderProfile(ColorRenderProfile.RawrBase))
                     if(it==1)send(SetAgxPreset(v.agxPreset))
@@ -455,8 +457,10 @@ internal fun RendererControls(stage: RendererStage, v: SettingsValues, dispatch:
                         }
                     }
                 } else {
-                    val profiles=listOf("RAWR","sRGB")+v.userLutProfiles.map{it.name}
-                    EditorChoice("Profile",v.activeProfileLabel(),profiles){when(it){0->send(SetColorRenderProfile(ColorRenderProfile.RawrBase));1->send(SetColorRenderProfile(ColorRenderProfile.SRgb));else->send(SelectUserLutProfile(v.userLutProfiles[it-2].id))}}
+                    // The photo's own settings, for its look in the list.
+                    val captured=remember(job.id,job.original){runCatching{RendererRecipe.decode(job.original,v)}.getOrDefault(v)}
+                    val profiles=RendererProfiles.choices(v,captured,job.rawr,BuiltInLooks.on17Ultra)
+                    EditorChoice("Profile",RendererProfiles.label(v,profiles),profiles.map{it.label}){send(profiles[it].action)}
                     EditorSection("Contrast") {
                         listOf(ImageToneNumericParameter.Contrast, ImageToneNumericParameter.MidtonePivot).forEach { tone(it) }
                     }
@@ -495,6 +499,17 @@ internal fun RendererControls(stage: RendererStage, v: SettingsValues, dispatch:
                 val dims=RenderResolution.dimensions(job.width,job.height,job.megapixels)
                 EditorSection("Image size") {
                     EditorChoice("Resolution","${dims.first} × ${dims.second}",choices.map{if(it==0.0)"Native" else "$it MP"}){resolution(choices[it])}
+                }
+                // Rawr 17U fork: the photo frame (frame/PhotoFrame.kt) on this export only; its text and logo are the Frames screen's.
+                EditorSection("Photo frame") {
+                    val context=androidx.compose.ui.platform.LocalContext.current
+                    val revision=com.rawr.camera.frame.FrameStore.revision.intValue
+                    val camera=remember(revision){com.rawr.camera.frame.FrameStore.load(context)}
+                    val styles=com.rawr.camera.frame.FrameStyle.entries
+                    val own="As in the camera (${if(camera.enabled)camera.style.label else "OFF"})"
+                    val chosen=RendererRecipe.photoFrame(job.draft)
+                    EditorChoice("Frame",when(chosen){null->own;"off"->"OFF";else->styles.firstOrNull{it.id==chosen}?.label?:own},
+                        listOf(own,"OFF")+styles.map{it.label}){photoFrame(when(it){0->null;1->"off";else->styles[it-2].id})}
                 }
                 EditorSection("JPEG encoding") {
                 tone(ImageToneNumericParameter.JpegQuality)

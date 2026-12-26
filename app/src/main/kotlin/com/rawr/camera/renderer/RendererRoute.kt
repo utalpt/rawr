@@ -143,6 +143,7 @@ internal fun RendererRoute(viewModel: RendererViewModel, onExit: () -> Unit) {
                     onShadowLift = viewModel::setAdaptiveToneMode,
                     onLocalTone = viewModel::setLocalTone,
                     onSourceCfa = viewModel::setSourceCfa,
+                    onPhotoFrame = viewModel::setPhotoFrame,
                     onExport = {
                         notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                         viewModel.export(job.id)

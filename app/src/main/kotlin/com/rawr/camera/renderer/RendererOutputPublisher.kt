@@ -26,14 +26,18 @@ internal class RendererOutputPublisher(private val context: Context) {
         checkNotNull(context.contentResolver.openFileDescriptor(uri, "rwt")).use { render(it.fd) }
     }
     /** [takenMillis]: the source capture time; null leaves the scanner's EXIF reading. */
-    fun publish(uri: Uri, takenMillis: Long? = null) {
+    fun publish(uri: Uri, takenMillis: Long? = null, recipe: String = "") {
         check(context.contentResolver.update(uri, ContentValues().apply {
             if (takenMillis != null) put(MediaStore.Images.Media.DATE_TAKEN, takenMillis)
             put(MediaStore.Images.Media.IS_PENDING, 0)
         }, null, null) > 0) { "JPEG publication failed" }
-        // Rawr 17U fork: the photo frame on what the Renderer develops (LOFIC photos come this way too). The look is
-        // the Renderer's own and is not known here, so the frame's look line stays empty.
-        com.rawr.camera.frame.PhotoFrames.onPublished(context, uri, 97, "", merged = true)
+        // Rawr 17U fork: the photo frame on what the Renderer develops (LOFIC photos come this way too): the
+        // one picked for this export, or the camera's.
+        // Film has no name here, so its look line stays empty.
+        val look = runCatching { org.json.JSONObject(recipe).takeUnless { it.optBoolean("filmSimEnabled") }
+            ?.getJSONObject("export")?.optString("rendererDisplayName") }.getOrNull().orEmpty()
+        com.rawr.camera.frame.PhotoFrames.onPublished(context, uri, 97, look.uppercase(), merged = true,
+            choice = RendererRecipe.photoFrame(recipe))
     }
     fun delete(uri: Uri) { context.contentResolver.delete(uri, null, null) }
 }

@@ -48,6 +48,7 @@ internal fun RendererEditor(job: RenderJob, session: RendererEditorSession, prev
     onShadowLift: (RenderJob, com.rawr.camera.settings.model.AutoKeyExposure)->Unit = { _, _ -> },
     onLocalTone: (RenderJob, Float)->Unit = { _, _ -> },
     onSourceCfa: (RenderJob, RendererRecipe.SourceCfa)->Unit = { _, _ -> },
+    onPhotoFrame: (RenderJob, String?)->Unit = { _, _ -> },
     onExportLinear: ()->Unit = {}) {
     val controller by session.controller.collectAsStateWithLifecycle()
     val settings by controller.state.collectAsStateWithLifecycle()
@@ -69,7 +70,7 @@ internal fun RendererEditor(job: RenderJob, session: RendererEditorSession, prev
         metadata = { dismiss -> RendererMetadata(job, previewSession, dismiss) },
         onShadowLift = { if (!busy) onShadowLift(job, it) },
         onLocalTone = { if (!busy) onLocalTone(job, it) },
-        onSourceCfa = { if (!busy) onSourceCfa(job, it) }, floatSource = floatSource, onExportLinear = onExportLinear)
+        onSourceCfa = { if (!busy) onSourceCfa(job, it) }, onPhotoFrame = { if (!busy) onPhotoFrame(job, it) }, floatSource = floatSource, onExportLinear = onExportLinear)
 }
 
 /** UI-only editor. Tests drive this exact layout without native rendering or job mutation. */
@@ -83,6 +84,7 @@ internal fun RendererEditorContent(
     onShadowLift: (com.rawr.camera.settings.model.AutoKeyExposure) -> Unit = {},
     onLocalTone: (Float) -> Unit = {},
     onSourceCfa: (RendererRecipe.SourceCfa) -> Unit = {},
+    onPhotoFrame: (String?) -> Unit = {},
     floatSource: Boolean = false,
     onExportLinear: () -> Unit = {}
 ) {
@@ -140,7 +142,7 @@ internal fun RendererEditorContent(
                         paneFraction = if (pane == 2) .72f else .45f
                         sideFraction = if (pane == 2) .55f else .38f
                     }) {
-                    RendererControls(selectedStage, values, dispatch, job, onSaveResolution, onImportLut, onShadowLift, onLocalTone, onSourceCfa, floatSource)
+                    RendererControls(selectedStage, values, dispatch, job, onSaveResolution, onImportLut, onShadowLift, onLocalTone, onSourceCfa, floatSource, onPhotoFrame)
                 }
             })
     }

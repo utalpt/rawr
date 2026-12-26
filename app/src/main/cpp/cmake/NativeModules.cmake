@@ -214,6 +214,7 @@ rawrcam_module(renderer
     renderer/DngSource.cpp
     renderer/SourceCaptureExif.cpp
     renderer/SceneKeyMeter.cpp
+    renderer/LumaMeter.cpp
     renderer/RendererEngine.cpp
 )
 

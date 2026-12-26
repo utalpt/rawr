@@ -68,6 +68,7 @@ internal class RendererStore private constructor(private val context: Context) {
     fun updateAdaptiveToneMode(id: String, mode: com.rawr.camera.settings.model.AutoKeyExposure) =
         repository.updateAdaptiveToneMode(id, mode)
     fun updateLocalTone(id: String, shadowsEv: Float) = repository.updateLocalTone(id, shadowsEv)
+    fun updatePhotoFrame(id: String, choice: String?) = repository.updatePhotoFrame(id, choice)
     fun updateSourceCfa(id: String, cfa: RendererRecipe.SourceCfa) = repository.updateSourceCfa(id, cfa)
     suspend fun metadata(job: RenderJob): String = withContext(Dispatchers.IO) {
         lane.withLock { native.metadata(job) }
@@ -278,6 +279,10 @@ internal class RendererStore private constructor(private val context: Context) {
             }
             resolved?.optJSONObject("tonemap")?.optJSONObject("adaptiveTone")?.let { put("adaptiveTone", it) }
             resolved?.optJSONObject("tonemap")?.optJSONObject("localTone")?.let { put("localTone", it) }
+            if (rawr) {
+                RendererRecipe.withLumaScene(this, resolved, if (resolved?.has("scene17u") == true) null else RendererRecipe.lumaDetails(repository.source(job)))
+                put("rawr17uNight", library.rawrAe.nightLook.nativeId)
+            }
             put("timestampNs", frame?.optLong("timestampNs", 1_000_000_000) ?: 1_000_000_000)
             if (frame != null) put("resolvedFrame", frame)
             // The recipe's mode is the capture's; drafts re-encode autoKeyExposure from the editor settings.

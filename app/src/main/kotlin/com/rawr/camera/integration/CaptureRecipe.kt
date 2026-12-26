@@ -93,6 +93,8 @@ internal object CaptureRecipe {
             val look = v.effectiveLookForMode()
             put("lookControls", look.toControls().joinToString(","))
             put("lookLut", look.lookLutId ?: JSONObject.NULL)
+            // Rawr 17U fork: RAWR 17U LUMA. What the scene made it do is frame-time (the resolved recipe's "scene17u").
+            put("rawr17uLuma", look.daylight)
             // What the look did, as text for the JPEG / DNG description (the controls above carry the numbers).
             val lutName = { id: String -> v.userLutProfiles.firstOrNull { it.id == id }?.name?.takeIf { it.isNotBlank() } }
             put("lookDescription", com.rawr.camera.settings.model.LookDescription.full(look, lutName))
