@@ -329,7 +329,7 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   press still meters a spot without moving focus (his long press, AF-L, not taken).
 - **Pick lists everywhere:** a key with several values opens them to pick from, as FORMAT does (a tray of keys in
   Studio and Minimal, a list at the key elsewhere), never a key tapped round and round: the NIGHT, LONG and DRIVE
-  rows' chips, MTR, SHUT, HL, PEAK LVL, WAVE MODE, LENS BAR, BTN SIZE, video RES and FPS, photo FILE, the other
+  rows' chips, METERING, SLOWEST SHUTTER, HIGHLIGHTS, PEAKING LEVEL, WAVEFORM, LENS BAR, BUTTON SIZE, video RES and FPS, photo FILE, the other
   layouts' elements, RACK FOCUS's time and, in Settings, S/I Toggle, Tele Zoom Control and Auto Trigger.
 - Manual ISO shows the standard numbers on the third stops (80, 160, 320, 640, 1250 instead of 79, 159,
   317, 635, 1270).
