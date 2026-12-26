@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.ParentDataModifier
@@ -322,8 +323,10 @@ internal fun ViewfinderQuickPanel(
 ) {
     val enabled = !quick.locked
     val highlight = quick.highlight
-    val chipWidth = 72.dp
     val gap = CaptureDimens.ControlGap
+    // The room the sheet gives its row of keys (0: not measured yet).
+    var rowRoomPx by remember { mutableStateOf(0) }
+    val chipWidth = sheetKeyWidth(with(androidx.compose.ui.platform.LocalDensity.current) { rowRoomPx.toDp() }, gap)
     // Rawr 17U fork: what has a key of its own on this screen is not here too (DockLayout.hasKey).
     val nightOn by com.rawr.camera.night.NightSettings.modeOn.collectAsState()
     val meterKey = DockLayout.hasKey("meter", quick.isVideo, nightOn)
@@ -349,27 +352,39 @@ internal fun ViewfinderQuickPanel(
         androidx.compose.runtime.LaunchedEffect(shown, shownTabX, tabsViewport) {
             if (shownTabX >= 0 && tabsViewport > 0) tabScroll.animateScrollTo((shownTabX + tabMarginPx * 2 - tabsViewport).coerceAtLeast(0))
         }
+        // The ✕ stays put; the tabs beside it, with less room at their sides, fit whole on the phone held upright
+        // (VF was cut at the edge: Paulo, Dec 26) and still scroll where a language's names are longer.
+        androidx.compose.foundation.layout.Row(
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+        SheetTabChip("✕", active = false, tag = "quick_sheet_close", onClick = onClose)
         androidx.compose.foundation.layout.Row(
             Modifier.onSizeChanged { tabsViewport = it.width }.horizontalScroll(tabScroll),
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SheetTabChip("✕", active = false, tag = "quick_sheet_close", onClick = onClose)
             tabs.forEach { t ->
                 SheetTabChip(
                     t.label,
                     active = t == shown,
                     tag = "quick_sheet_tab_${t.name.lowercase()}",
+                    side = 6.dp,
                     modifier = if (t == shown) Modifier.onGloballyPositioned { shownTabX = it.positionInParent().x.toInt() } else Modifier
                 ) { onTab(t) }
             }
+        }
         }
         androidx.compose.runtime.key(shown) {
             val list = remember { SheetList() }
             val open = list.open
             if (open != null) SheetListRow(open, gap) { list.open = null }
             else androidx.compose.runtime.CompositionLocalProvider(LocalSheetList provides list) { androidx.compose.foundation.layout.Row(
-                Modifier.horizontalScroll(rememberScrollState()),
+                Modifier.layout { measurable, constraints ->
+                    if (constraints.hasBoundedWidth) rowRoomPx = constraints.maxWidth
+                    val placed = measurable.measure(constraints)
+                    layout(placed.width, placed.height) { placed.place(0, 0) }
+                }.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(gap)
             ) {
                 when (shown) {
@@ -738,9 +753,15 @@ private fun ScopeChip(
     ) { dispatch(com.rawr.camera.architecture.ToggleScope(scope)) }
 }
 
+/** The width of the sheet's keys: 72 dp, or a little less where that lets five of them (MONITOR) show whole in [room]. */
+internal fun sheetKeyWidth(room: Dp, gap: Dp): Dp {
+    val five = (room - gap * 4) / 5
+    return if (five >= 64.dp && five < 72.dp) five else 72.dp
+}
+
 /** A tab of the top sheet, in the LOOK sheet's chip style. */
 @Composable
-internal fun SheetTabChip(text: String, active: Boolean, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun SheetTabChip(text: String, active: Boolean, tag: String, modifier: Modifier = Modifier, side: Dp = 8.dp, onClick: () -> Unit) {
     val haptics = LocalCaptureHaptics.current
     Box(
         modifier
@@ -750,7 +771,7 @@ internal fun SheetTabChip(text: String, active: Boolean, tag: String, modifier: 
                 haptics.selection()
                 onClick()
             }
-            .padding(horizontal = if (text == "✕") 10.dp else 8.dp)
+            .padding(horizontal = if (text == "✕") 10.dp else side)
             .testTag(tag),
         contentAlignment = Alignment.Center
     ) {
