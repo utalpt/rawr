@@ -132,14 +132,29 @@ look's LUTs). Rextone builds the look in tabs, left to right: **Spatial** (Local
 **Curves**, **Tonemap**, **Look LUT** (a LUT made for the screen; one that expects log goes in Tonemap as a
 **Technical LUT**) and **Film**. **⋮ > Save** keeps the changes.
 
+#### Adding a LUT (.cube)
+
+1. Save the .cube file on the phone (in Telegram: save it to Downloads).
+2. **Settings > Look > Looks > Add look**: give it a name and tap **Add**. If **Looks** is not there, turn on
+   **System > Experimental > Rextone Engine** first.
+3. Tap the new look in the list: it opens in Rextone.
+4. **Look LUT** tab > **Import .cube LUT**: pick the file. It is applied right away; **Strength** sets how much of it.
+5. Tap **Save**, at the top left beside the look's name.
+6. In the camera, open **LOOKS** and pick it.
+
+It takes 3D LUTs of 2 to 65 points per side. A LUT that expects log goes in the **Tonemap** tab instead, as a
+**Technical LUT**.
+
 **RAWR 17U LUMA** *(17 Ultra)* is RAWR NTRL that follows the light. In strong daylight, photos get up to 0.8 EV more
 exposure when the highlights have room, and at least 0.7 EV more against the sun or bright clouds (0.5 EV for a bright
-view seen from the shade), with the clouds held down. Shadows are lifted, more in open sun, while the blacks stay down;
+view seen from the shade), with the clouds held down. Under a cloudy sky, with no sunlit part in the picture, it does
+about half of that. Shadows are lifted, more in open sun, while the blacks stay down;
 blues and clouds by day get a little more colour; on the main camera, up to 0.75 EV more is kept in the RAW for a bright
 sky (with Multiframe). At night and in dim rooms (with Multiframe) photos get up to 0.8 EV more (0.6 EV when lamps or a
 bright sky leave no room, and about half in the dark, so night stays night), and lamps and lit walls are held down. It
 needs Rawr AE with Matrix metering; in video, with a spot and on the LOFIC lens it is the same as RAWR NTRL. A photo's
-details say what it did.
+details say what it did. In the Renderer (**Render > Profile**) it goes on any Rawr DNG: a photo taken with it opens as
+the camera made it, and on another one the values are worked out from the RAW.
 
 ### Tone & Color
 

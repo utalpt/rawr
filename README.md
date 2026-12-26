@@ -308,7 +308,8 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
 - **RAWR 17U LUMA** (in testing; 17 Ultra only, in LOOKS with Ed's Rextone on, with Rawr AE and Matrix metering): RAWR
   NTRL that follows the light, for photos. Brighter by day where the highlights have room and against the sun or bright
   clouds, a little brighter at night and in dim rooms; shadows lifted with the blacks kept down, sky and lamps held
-  down, blues and clouds by day closer to what the eye sees.
+  down, blues and clouds by day closer to what the eye sees. About half of it under a cloudy sky. In the Renderer it
+  goes on any Rawr DNG, also one taken with another look.
 - **Sunlight on the 17 Ultra's 1x and Tele:** Auto white balance held within what sunlight can be (a picture full of sea
   turned pink), and a flat lens shading map from the camera replaced by a normal one (dark corners by day).
 - **METER key** in the row above the picture, **ISO and shutter in standard steps** (1/3 or 1/2 stop, or Fine; Settings >
@@ -644,6 +645,8 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   Ultra DNGs from other apps) and remosaics it; large uncompressed DNGs open; optional Renderer icon in the
   app drawer and Settings > RAW development > Renderer. In Android's share and open-with list it carries the build's
   name ("Rawr 17U Renderer"), so several installed Rawr builds can be told apart.
+- With Rextone on, the Profile list shows and uses what is picked, and keeps a photo's own look as "As captured".
+- A photo frame for each export (Output > Frame): as in the camera, OFF, or one of the designs.
 - **Linear DNG** (EXPORT > Linear DNG): the Rawr demosaic of the open DNG (camera colours, before white balance
   and tone mapping) as a 16-bit float LinearRaw DNG with the original's colour data, EXIF and GPS, for raw
   developers such as Lightroom; white balance stays editable. Suggested by Internet Explorer for LOFIC DNGs. Not
