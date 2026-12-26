@@ -340,7 +340,7 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   and UNDO; a double tap on MTR or SHUT resets that one; camera controls persist across restarts.
 - **Quick adjustments, a swipe up on the picture** (Studio and Minimal): one row whose keys are sliders - highlight
   reconstruction and its threshold, compression, the look's Range and Shadows (added on top, the look is not changed),
-  sharpening and noise reduction; a ruler while dragging, a double tap to reset, EDIT to hide or reorder.
+  sharpening and noise reduction; drag sideways on a key to change its value, tap for its list or ruler, double tap to reset, EDIT to hide or reorder.
 - AgX quick card with advanced grids, long-press help on controls; a dot marks a changed value on the film,
   AgX and tone cards.
 - **Multi-lens camera** (just for fun, 17 Ultra): the MULTI button at the end of the photo lens bar (hidden by default: Fn > EDIT shows it) shows the 0.6x, 1x
@@ -553,6 +553,8 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   at 60 fps.
 - **60 fps sensor modes:** the blank rows they pad are left out of the viewfinder, metering and recording
   (`image.cropEdgesHighFps`), on the rear lenses and the front camera. *(Already in Rawr: Ed's #150.)*
+- **Steady start** (in testing): when the camera skips frames in the first half second, the file begins at the first
+  steady frame, sound and picture together, and its time starts at the first picture.
 - **Open Gate** at 60 fps records 3408x2560 (4:3), the same box as the viewfinder; 4096x3072 at 30 fps.
 - **The tele's DCG and ISZ record at 30 fps** (their sensor modes run 30; at 60 the camera HAL aborted), with the
   fps button showing 30 there; the ceiling check is the-marox's from his PR #3.
