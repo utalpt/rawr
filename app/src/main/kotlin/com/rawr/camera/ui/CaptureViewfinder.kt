@@ -145,7 +145,8 @@ internal fun CaptureViewfinder(
         val digitalZoom = if (zoomApplies) zooms[state.selectedLensId] ?: 1f else 1f
         val latestZoom by rememberUpdatedState(digitalZoom)
         val latestLens by rememberUpdatedState(state.selectedLensId)
-        var quickPanelOpen by remember { mutableStateOf(false) }
+        var quickPanelOpen by DockLayout.sheet
+        androidx.compose.runtime.DisposableEffect(Unit) { onDispose { DockLayout.sheet.value = false } }
         // Dock layout: one thing at a time over the picture's foot (DockLayout.claim).
         androidx.compose.runtime.LaunchedEffect(quickPanelOpen) { if (quickPanelOpen) DockLayout.claim("view") }
         val dockFocus = DockLayout.focus
@@ -291,7 +292,7 @@ internal fun CaptureViewfinder(
             // Dock layout: the Fn row and a value's tape open over the picture's foot; what sits there (the NIGHT row, a
             // scope) moves up by their height.
             else if (PanelPlace.below) (viewfinderSize.height.toDp() - frameHeight).coerceAtLeast(0.dp) + 10.dp +
-                (if (DockLayout.rowActive && DockLayout.fnOpen) CaptureDimens.TopBarHeight else 0.dp) +
+                (if (DockLayout.rowActive && DockLayout.fnRow) CaptureDimens.TopBarHeight else 0.dp) +
                 (if (DockLayout.rowActive && SliderBar.spec != null) 48.dp else 0.dp) +
                 (if (DockLayout.rowActive && DockTray.spec != null) DockTray.Height else 0.dp)
             else (viewfinderSize.height.toDp() - frameHeight).coerceAtLeast(0.dp) + bottomStackPx.toDp() + 6.dp
@@ -310,7 +311,7 @@ internal fun CaptureViewfinder(
         if (DockLayout.side && state.orientation == Orientation.Landscape) {
             // Dock, panel beside the picture: the NIGHT row along the picture's foot as held, laid out upright (its cells
             // stood one above the other on the picture's side); above what opens there (Fn row, tape, tray).
-            val sideLift = (if (DockLayout.fnOpen) CaptureDimens.TopBarHeight else 0.dp) +
+            val sideLift = (if (DockLayout.fnRow) CaptureDimens.TopBarHeight else 0.dp) +
                 (if (SliderBar.spec != null) 60.dp else 0.dp) + (if (DockTray.spec != null) DockTray.Height else 0.dp)
             Box(Modifier.align(Alignment.TopCenter).then(if (slotFrame != null) Modifier.size(slotFrame) else Modifier.matchParentSize())) {
                 Box(Modifier.fillMaxSize().turnedPanel()) {
@@ -535,23 +536,28 @@ internal fun CaptureViewfinder(
         Box(controlFrameModifier.zIndex(3f)) {
             // Dock layout, portrait: the sheet opens over the picture's foot, by the Fn row its cell is in.
             val dockFoot = DockLayout.rowActive && state.orientation != Orientation.Landscape
+            // Closing, it stays where it was: a tray or the Fn row opening in its place pushed it up as it faded
+            // (Paulo, Dec 25: "a strange jump").
+            val sheetLift = remember { arrayOf(0.dp) }
+            if (quickPanelOpen) sheetLift[0] = scopeBottomInset
             androidx.compose.animation.AnimatedVisibility(
                 visible = quickPanelOpen && !popupOpen,
                 enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { if (dockFoot) it / 3 else -it / 3 },
-                exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { if (dockFoot) it / 3 else -it / 3 },
+                exit = if (dockFoot) androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(90))
+                    else androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { -it / 3 },
                 // Landscape: turned a quarter, along the right edge (the top as the phone is held), from the top.
                 modifier = if (state.orientation == Orientation.Landscape && DockLayout.side)
                     // Dock, panel beside the picture: at the picture's foot as held, as in portrait (by the Fn row).
                     // Above the Fn row when it is open (it sat over it).
                     (if (DeviceLandscapeSide.turnDegrees > 0f) Modifier.align(Alignment.TopStart).padding(top = 6.dp,
-                        start = 6.dp + (if (DockLayout.fnOpen) CaptureDimens.TopBarHeight + 4.dp else 0.dp))
+                        start = 6.dp + (if (DockLayout.fnRow) CaptureDimens.TopBarHeight + 4.dp else 0.dp))
                     else Modifier.align(Alignment.BottomEnd).padding(bottom = 6.dp,
-                        end = 6.dp + (if (DockLayout.fnOpen) CaptureDimens.TopBarHeight + 4.dp else 0.dp)))
+                        end = 6.dp + (if (DockLayout.fnRow) CaptureDimens.TopBarHeight + 4.dp else 0.dp)))
                 else if (state.orientation == Orientation.Landscape)
                     Modifier.align(Alignment.TopEnd).padding(end = 6.dp, top = 6.dp)
                 else if (dockFoot) Modifier.align(Alignment.BottomStart).padding(start = 6.dp, end = 6.dp,
                     // scopeBottomInset counts from the viewfinder's end; this box is the picture's frame.
-                    bottom = (scopeBottomInset - with(density) {
+                    bottom = (sheetLift[0] - with(density) {
                         (viewfinderSize.height.toDp() - (slotFrame?.height ?: viewfinderSize.height.toDp())).coerceAtLeast(0.dp)
                     }).coerceAtLeast(6.dp))
                 else Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = 6.dp, end = 6.dp)

@@ -377,7 +377,7 @@ internal fun ClassicCaptureLayout(
                             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 4.dp).occupies("foot")) {
                                 if (!lookOnly && !nightRun) KeysOverPicture(true) { DockTrayView() }
                                 if (!lookOnly && !nightRun) KeysOverPicture(true) { MemTrayView(state, dispatch, renderProfiles, onSelectRenderProfile) }
-                                if (DockLayout.fnOpen && !lookOnly && !nightRun) KeysOverPicture(true) {
+                                if (DockLayout.fnRow && !lookOnly && !nightRun) KeysOverPicture(true) {
                                     CaptureTopBar(state.copy(orientation = com.rawr.camera.model.Orientation.Portrait), dispatch,
                                         onOpenSettings, videoLocked = videoLocked, vfControlsHidden = quick.anyVfControlHidden,
                                         background = Color.Black.copy(alpha = DockLayout.backingAlpha(.6f)), dockPart = 2)
@@ -565,7 +565,7 @@ internal fun ClassicCaptureLayout(
                             if (dockTop && !cleanRecording && !nightRun && !panelOpen) KeysOverPicture(true) { DockTrayView() }
                             if (dockTop && !cleanRecording && !nightRun && !panelOpen) KeysOverPicture(true) { MemTrayView(state, dispatch, renderProfiles, onSelectRenderProfile) }
                             androidx.compose.runtime.LaunchedEffect(state.captureMode, dockTop, panelOpen, cleanRecording) { DockTray.close() }
-                            if (dockTop && DockLayout.fnOpen && !cleanRecording && !nightRun && !panelOpen) KeysOverPicture(true) {
+                            if (dockTop && DockLayout.fnRow && !cleanRecording && !nightRun && !panelOpen) KeysOverPicture(true) {
                                 // In 16:9 and 3:2 this column has the backing already: a second one here made the row a darker band.
                                 CaptureTopBar(state, dispatch, onOpenSettings, videoLocked = videoLocked,
                                     vfControlsHidden = quick.anyVfControlHidden,

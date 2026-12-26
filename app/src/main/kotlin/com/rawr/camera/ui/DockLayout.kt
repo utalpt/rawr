@@ -185,6 +185,19 @@ object DockLayout {
         get() = fnState.value
         set(value) { fnState.value = value }
 
+    /** The VIEW sheet (ViewfinderQuickPanel) is open. The capture viewfinder keeps it. */
+    val sheet = mutableStateOf(false)
+
+    /** The Fn row shows: the VIEW sheet takes its place while open (Paulo, Dec 25: three rows of keys over the picture). */
+    val fnRow: Boolean get() = fnState.value && (!sheet.value || editState.value)
+
+    /**
+     * An option has a key of its own on this screen (METER, PEAKING, SCOPE), in either row: the VIEW sheet then leaves it
+     * out, so that it is in one place only (Paulo, Dec 25). Hidden with EDIT, it goes back to the sheet.
+     */
+    fun hasKey(id: String, video: Boolean, night: Boolean): Boolean =
+        active && (id != "meter" || (!video && !night)) && !isHidden(modeKey(video, night), id)
+
     // STAB cell: the gyro stabilisation mode it last set (-1: not touched, the saved one stands), so the capture
     // screen follows it at once (CaptureLayout's StabilizerEffect otherwise reads the saved mode on resume only).
     private val stabState = mutableStateOf(-1)
@@ -194,7 +207,7 @@ object DockLayout {
 
     // What opens over the picture's foot is one at a time: a tape, a tray (FORMAT, CODEC, variants), the LOOK / FILM
     // sheet, the VIEW sheet. The one opened last claims the place and the others close (they stacked over one another).
-    // The Fn row is not one of them: VIEW opens from it and sits above it.
+    // The Fn row is not one of them: VIEW opens from it and takes its place (fnRow).
     private val focusState = mutableStateOf("")
     val focus: String get() = focusState.value
     fun claim(owner: String) { if (state.value) focusState.value = owner }

@@ -1063,7 +1063,11 @@ internal fun DockFnButton(modifier: Modifier = Modifier) {
     val open = DockLayout.fnOpen
     val tap: () -> Unit = {
         haptics.selection()
-        DockLayout.fnOpen = !open
+        if (DockLayout.sheet.value) {
+            // The VIEW sheet has the Fn row's place: Fn brings the row back.
+            DockLayout.sheet.value = false
+            DockLayout.fnOpen = true
+        } else DockLayout.fnOpen = !open
         if (open) DockLayout.editing = false
     }
     if (DockLayout.relief && DockLayout.lookUnderFn) {

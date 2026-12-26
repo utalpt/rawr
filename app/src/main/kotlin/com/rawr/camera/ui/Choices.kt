@@ -16,6 +16,8 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -118,3 +120,50 @@ internal fun ChoiceMenu(open: Boolean, onDismiss: () -> Unit, title: String, ite
         }
     }
 }
+
+/** Peaking's three states to pick from, for its key and the VIEW sheet's chip. */
+internal fun peakingChoices(state: com.rawr.camera.model.CaptureUiState, dispatch: com.rawr.camera.architecture.CaptureDispatch): List<ChoiceItem> {
+    val on = com.rawr.camera.model.OverlayMode.Peaking in state.armedOverlays
+    val always = on && com.rawr.camera.model.OverlayMode.PeakingAlways in state.armedOverlays
+    // Peaking off drops ALWAYS too (CaptureReducer).
+    fun toggle(overlay: com.rawr.camera.model.OverlayMode) = dispatch(com.rawr.camera.architecture.ToggleOverlayArmed(overlay))
+    fun set(peaking: Boolean, stay: Boolean) {
+        if (peaking != on) toggle(com.rawr.camera.model.OverlayMode.Peaking)
+        if (peaking && stay != always) toggle(com.rawr.camera.model.OverlayMode.PeakingAlways)
+    }
+    return listOf(
+        ChoiceItem("OFF", "", !on, "peaking_off") { set(peaking = false, stay = false) },
+        ChoiceItem("FOCUS", "", on && !always, "peaking_focus") { set(peaking = true, stay = false) },
+        ChoiceItem("ALWAYS", "", always, "peaking_always") { set(peaking = true, stay = true) }
+    )
+}
+
+internal fun com.rawr.camera.model.WaveformMode.keyLabel(): String = when (this) {
+    com.rawr.camera.model.WaveformMode.Luma -> "LUMA"
+    com.rawr.camera.model.WaveformMode.RgbOverlay -> "RGB"
+    com.rawr.camera.model.WaveformMode.RgbParade -> "PARADE"
+}
+
+/** The waveform, off or in one of its modes, for the SCOPE key. */
+internal fun scopeChoices(state: com.rawr.camera.model.CaptureUiState, dispatch: com.rawr.camera.architecture.CaptureDispatch): List<ChoiceItem> {
+    val wave = com.rawr.camera.model.ScopeType.Waveform
+    val on = wave in state.activeScopes
+    fun toggle() = dispatch(com.rawr.camera.architecture.ToggleScope(wave))
+    return listOf(ChoiceItem("OFF", "", !on, "scope_off") { if (on) toggle() }) +
+        com.rawr.camera.model.WaveformMode.entries.map { m ->
+            ChoiceItem(m.keyLabel(), "", on && m == state.waveformMode, "scope_${m.name}") {
+                dispatch(com.rawr.camera.architecture.SetWaveformMode(m))
+                if (!on) toggle()
+            }
+        }
+}
+
+/**
+ * The VIEW sheet's open list (Paulo, Dec 25): a chip's choices take the chips' place inside the sheet, with a key back to
+ * them. They opened in the tray under it, which closed the sheet: the other options were gone.
+ */
+internal class SheetList {
+    class Open(val title: String, val items: () -> List<ChoiceItem>)
+    var open by androidx.compose.runtime.mutableStateOf<Open?>(null)
+}
+internal val LocalSheetList = androidx.compose.runtime.compositionLocalOf<SheetList?> { null }

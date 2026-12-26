@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -218,6 +220,7 @@ private fun RailChip(
 ) {
     val haptics = LocalCaptureHaptics.current
     val showHelp = rememberControlHelp()
+    val sheetList = LocalSheetList.current
     var choicesOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Box(
         modifier
@@ -235,7 +238,9 @@ private fun RailChip(
                 onDoubleClick = onDoubleClick?.let { reset -> { haptics.selection(); reset() } }
             ) {
                 haptics.selection()
-                if (choices != null) { if (openChoices(tag, label, choices())) choicesOpen = true } else onClick()
+                if (choices == null) onClick()
+                else if (sheetList != null && DockLayout.active) sheetList.open = SheetList.Open(label, choices)
+                else if (openChoices(tag, label, choices())) choicesOpen = true
             }.semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {
@@ -319,8 +324,15 @@ internal fun ViewfinderQuickPanel(
     val highlight = quick.highlight
     val chipWidth = 72.dp
     val gap = CaptureDimens.ControlGap
+    // Rawr 17U fork: what has a key of its own on this screen is not here too (DockLayout.hasKey). With the SCOPE key
+    // only VECTOR is left of SCOPES: it goes to MONITOR.
+    val nightOn by com.rawr.camera.night.NightSettings.modeOn.collectAsState()
+    val meterKey = DockLayout.hasKey("meter", quick.isVideo, nightOn)
+    val peakingKey = DockLayout.hasKey("peaking", quick.isVideo, nightOn)
+    val scopeKey = DockLayout.hasKey("scope", quick.isVideo, nightOn)
+    val vectorChip: @Composable () -> Unit = { ScopeChip(com.rawr.camera.model.ScopeType.Vectorscope, "VECTOR", chipWidth, state, dispatch) }
     val tabs = QuickSheetTab.entries.filter {
-        (it != QuickSheetTab.Lens || !quick.isVideo) && (it != QuickSheetTab.Vf || quick.eyeControls)
+        (it != QuickSheetTab.Scopes || !scopeKey) && (it != QuickSheetTab.Lens || !quick.isVideo) && (it != QuickSheetTab.Vf || quick.eyeControls)
     }
     val shown = if (tab in tabs) tab else tabs.first()
     androidx.compose.foundation.layout.Column(
@@ -357,7 +369,10 @@ internal fun ViewfinderQuickPanel(
             }
         }
         androidx.compose.runtime.key(shown) {
-            androidx.compose.foundation.layout.Row(
+            val list = remember { SheetList() }
+            val open = list.open
+            if (open != null) SheetListRow(open, gap) { list.open = null }
+            else androidx.compose.runtime.CompositionLocalProvider(LocalSheetList provides list) { androidx.compose.foundation.layout.Row(
                 Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(gap)
             ) {
@@ -375,7 +390,7 @@ internal fun ViewfinderQuickPanel(
                         ) { onEvent(CaptureQuickEvent.ToggleRawrAe) }
                         // MTR depends on Rawr AE: dimmed and inert with Device AE, but it never moves.
                         val next = RawrMetering.entries[(quick.metering.ordinal + 1) % RawrMetering.entries.size]
-                        RailChip(
+                        if (!meterKey) RailChip(
                             value = if (spotActive) "SPOT" else quick.metering.railLabel(),
                             label = "MTR",
                             active = spotActive && quick.rawrAeEnabled,
@@ -471,24 +486,25 @@ internal fun ViewfinderQuickPanel(
                     }
                     QuickSheetTab.Detail -> {
                         if (!quick.isVideo) {
-                            // OFF → LOW → MED → SHARP → MAX → OFF
-                            val levels = CaptureSharpeningLevel.entries
-                            val (nextOn, nextLevel) = when {
-                                !quick.sharpeningEnabled -> true to levels.first()
-                                quick.sharpeningLevel == levels.last() -> false to quick.sharpeningLevel
-                                else -> true to levels[quick.sharpeningLevel.ordinal + 1]
-                            }
                             RailChip(
                                 value = if (quick.sharpeningEnabled) quick.sharpeningLevel.railLabel() else "OFF",
                                 label = "SHARP",
                                 active = quick.sharpeningEnabled,
                                 enabled = enabled,
-                                description = "Sharpening ${if (quick.sharpeningEnabled) quick.sharpeningLevel.label else "off"}. " +
-                                    "Tap for ${if (nextOn) nextLevel.label else "off"}.",
+                                description = "Sharpening ${if (quick.sharpeningEnabled) quick.sharpeningLevel.label else "off"}. Tap to choose.",
                                 tag = "quick_panel_sharpening",
                                 width = chipWidth,
-                                help = HELP_SHARP
-                            ) { onEvent(CaptureQuickEvent.SetSharpening(nextOn, nextLevel)) }
+                                help = HELP_SHARP,
+                                choices = {
+                                    listOf(ChoiceItem("OFF", "", !quick.sharpeningEnabled, "sharpening_off") {
+                                        onEvent(CaptureQuickEvent.SetSharpening(false, quick.sharpeningLevel))
+                                    }) + CaptureSharpeningLevel.entries.map { l ->
+                                        ChoiceItem(l.railLabel(), "", quick.sharpeningEnabled && l == quick.sharpeningLevel, "sharpening_${l.name}") {
+                                            onEvent(CaptureQuickEvent.SetSharpening(true, l))
+                                        }
+                                    }
+                                }
+                            ) {}
                         }
                         RailChip(
                             value = if (quick.denoiseEnabled) "ON" else "OFF",
@@ -544,20 +560,17 @@ internal fun ViewfinderQuickPanel(
                             val peaking = com.rawr.camera.model.OverlayMode.Peaking in state.armedOverlays
                             val always = peaking && com.rawr.camera.model.OverlayMode.PeakingAlways in state.armedOverlays
                             val value = if (always) "ALWAYS" else if (peaking) "FOCUS" else "OFF"
-                            RailChip(
+                            if (!peakingKey) RailChip(
                                 value = value,
                                 label = "PEAKING",
                                 active = peaking,
                                 enabled = true,
-                                description = "Peaking $value. Tap for off, while focusing, or always.",
+                                description = "Peaking $value. Tap to choose.",
                                 tag = CaptureTestTags.monitorArm("peaking"),
                                 width = chipWidth,
-                                help = HELP_PEAKING
-                            ) {
-                                dispatch(com.rawr.camera.architecture.ToggleOverlayArmed(
-                                    if (peaking && !always) com.rawr.camera.model.OverlayMode.PeakingAlways
-                                    else com.rawr.camera.model.OverlayMode.Peaking))
-                            }
+                                help = HELP_PEAKING,
+                                choices = { peakingChoices(state, dispatch) }
+                            ) {}
                             // Sensitivity, the same setting as Settings > Display (as in apos-fandango's rawr-xiaomi14u 55584558).
                             val levels = listOf("peaking.low" to "LOW", "peaking.normal" to "NORMAL", "peaking.high" to "HIGH")
                             val level = levels.indexOfFirst { it.first == PeakingLevelState.id }.coerceAtLeast(0)
@@ -579,7 +592,7 @@ internal fun ViewfinderQuickPanel(
                         }
                         listOf(
                             Triple("RAW HIGHL", com.rawr.camera.model.OverlayMode.RawHighlights, HELP_RAW_HL),
-                            Triple("TONEMAP S", com.rawr.camera.model.OverlayMode.TonemapShadows, HELP_TONEMAP_S)
+                            Triple("SHADOWS", com.rawr.camera.model.OverlayMode.TonemapShadows, HELP_TONEMAP_S)
                         ).forEach { (label, overlay, help) ->
                             val on = overlay in state.armedOverlays
                             RailChip(
@@ -603,24 +616,11 @@ internal fun ViewfinderQuickPanel(
                             width = chipWidth,
                             help = HELP_FALSE_COLOR
                         ) { dispatch(com.rawr.camera.architecture.ToggleFalseColor) }
+                        if (scopeKey) vectorChip()
                     }
                     QuickSheetTab.Scopes -> {
-                        listOf(
-                            com.rawr.camera.model.ScopeType.Waveform to "WAVE",
-                            com.rawr.camera.model.ScopeType.Vectorscope to "VECTOR"
-                        ).forEach { (scope, label) ->
-                            val on = scope in state.activeScopes
-                            RailChip(
-                                value = if (on) "ON" else "OFF",
-                                label = label,
-                                active = on,
-                                enabled = true,
-                                description = "$label scope ${if (on) "on" else "off"}. Tap to switch.",
-                                tag = CaptureTestTags.scope(scope.name),
-                                width = chipWidth,
-                                help = HELP_SCOPES
-                            ) { dispatch(com.rawr.camera.architecture.ToggleScope(scope)) }
-                        }
+                        ScopeChip(com.rawr.camera.model.ScopeType.Waveform, "WAVE", chipWidth, state, dispatch)
+                        vectorChip()
                         val waveOn = com.rawr.camera.model.ScopeType.Waveform in state.activeScopes
                         RailChip(
                             value = when (state.waveformMode) {
@@ -706,9 +706,53 @@ internal fun ViewfinderQuickPanel(
                         ) { onEvent(CaptureQuickEvent.SetLensBarSize(nextSize)) }
                     }
                 }
-            }
+            } }
         }
     }
+}
+
+/** The open list of a chip: back, then its values; a pick goes back to the chips. */
+@Composable
+private fun SheetListRow(open: SheetList.Open, gap: Dp, onBack: () -> Unit) {
+    val haptics = LocalCaptureHaptics.current
+    val items = open.items()
+    val scrolls = items.size > 5
+    @Composable
+    fun tile(value: String, label: String, active: Boolean, tag: String, modifier: Modifier, onClick: () -> Unit) = Box(
+        modifier.height(StripDimens.ParamRowHeight).testTag(tag).viewfinderChip(active = active)
+            .captureClickable(shape = CaptureTextRippleShape, role = Role.Button) { haptics.selection(); onClick() },
+        contentAlignment = Alignment.Center
+    ) { StripTwoLineItem(valueText = value, valueColor = if (active) CaptureColors.AccentSoft else Color.White.copy(alpha = .95f), labelText = label) }
+    androidx.compose.foundation.layout.Row(
+        if (scrolls) Modifier.horizontalScroll(rememberScrollState()) else Modifier.fillMaxWidth(),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(gap)
+    ) {
+        tile("\u2039", open.title, false, "quick_sheet_back", Modifier.width(58.dp), onBack)
+        items.forEach { i ->
+            tile(i.value, i.name, i.selected, i.tag, if (scrolls) Modifier.width(62.dp) else Modifier.weight(1f)) { i.pick(); onBack() }
+        }
+    }
+}
+
+@Composable
+private fun ScopeChip(
+    scope: com.rawr.camera.model.ScopeType,
+    label: String,
+    width: Dp,
+    state: com.rawr.camera.model.CaptureUiState,
+    dispatch: com.rawr.camera.architecture.CaptureDispatch
+) {
+    val on = scope in state.activeScopes
+    RailChip(
+        value = if (on) "ON" else "OFF",
+        label = label,
+        active = on,
+        enabled = true,
+        description = "$label scope ${if (on) "on" else "off"}. Tap to switch.",
+        tag = CaptureTestTags.scope(scope.name),
+        width = width,
+        help = HELP_SCOPES
+    ) { dispatch(com.rawr.camera.architecture.ToggleScope(scope)) }
 }
 
 /** A tab of the top sheet, in the LOOK sheet's chip style. */
@@ -881,7 +925,7 @@ private const val HELP_SHUT =
     "Shutter: the slowest shutter Rawr AE picks before raising ISO. AUTO uses 1/15 s (OIS keeps it sharp); " +
         "faster limits freeze motion at higher ISO. Needs Rawr AE."
 private const val HELP_SHARP =
-    "Sharpening: capture sharpening applied to photos (JPEG). OFF, LOW, MED, SHARP or MAX; tap to cycle."
+    "Sharpening: capture sharpening applied to photos (JPEG). OFF, LOW, MED, SHARP or MAX; tap to choose."
 private const val HELP_NR =
     "Noise reduction: wavelet denoise for the current mode (photo or video). Strength and detail are in Settings."
 private const val HELP_OWN_LOOK =

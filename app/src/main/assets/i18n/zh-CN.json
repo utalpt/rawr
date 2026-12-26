@@ -2091,7 +2091,7 @@
  "Sharp": "锐",
  "Sharpen strength": "锐化强度",
  "Sharpening": "锐化",
- "Sharpening: capture sharpening applied to photos (JPEG). OFF, LOW, MED, SHARP or MAX; tap to cycle.": "锐化：应用于照片（JPEG）的拍摄锐化。关、低、中、锐 或 最大；点按循环。",
+ "Sharpening: capture sharpening applied to photos (JPEG). OFF, LOW, MED, SHARP or MAX; tap to choose.": "锐化：应用于照片（JPEG）的拍摄锐化。关、低、中、锐 或 最大；点按循环。",
  "Sharpest": "最锐",
  "Sharpness": "锐度",
  "Shifts the shutter by whole stops and ISO makes up the difference, so brightness stays the same. No effect in bright light": "以整档移动快门、由 ISO 补足差值，因此亮度不变。强光下无效",
