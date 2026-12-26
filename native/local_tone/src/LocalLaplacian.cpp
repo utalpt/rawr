@@ -41,8 +41,9 @@ struct Push {
     float dhzStrength;
     float luma[4];
     float toe;  // Rawr 17U fork
+    std::uint32_t keepX, keepY;  // Rawr 17U fork
 };
-static_assert(sizeof(Push) == 116, "local laplacian push layout");
+static_assert(sizeof(Push) == 124, "local laplacian push layout");
 
 // Mirrors LlfLevel.
 struct Level {
@@ -411,6 +412,11 @@ bool LocalLaplacianProcessor::recordAnalyse(const LlfAnalyseInfo& info) {
     auto& p = rec.push;
     p.width = info.width;
     p.height = info.height;
+    if (info.keep.x1 > info.keep.x0 && info.keep.y1 > info.keep.y0 && info.keep.x1 <= info.width &&
+        info.keep.y1 <= info.height && info.keep.x1 <= 0xffffu && info.keep.y1 <= 0xffffu) {
+        p.keepX = info.keep.x0 | (info.keep.x1 << 16);
+        p.keepY = info.keep.y0 | (info.keep.y1 << 16);
+    }
     p.top = slot.top;
     p.base = d.config.baseLevel;
     p.histLo = kHistLo;
@@ -451,7 +457,10 @@ LlfStats LocalLaplacianProcessor::readStats(std::uint32_t slotIndex) const {
     LlfStats out{};
     if (!slot.analysed || !slot.readback.mapped) return out;
     const auto* hist = static_cast<const std::uint32_t*>(slot.readback.mapped);
-    const std::uint64_t n = std::uint64_t(slot.w) * slot.h, samples = (n + 6) / 7;
+    // Every 7th pixel; with LlfKeep only those inside the picture were counted.
+    std::uint64_t samples = 0;
+    for (std::uint32_t b = 0; b < kHistBins; ++b) samples += hist[b];
+    if (samples == 0) return out;
     // Quantile rank min(L - 1, floor(f L)) of the sorted samples; here the rank's bin, linear inside it.
     const auto quantile = [&](double f) {
         const std::uint64_t rank = std::min<std::uint64_t>(samples - 1, std::uint64_t(std::floor(f * double(samples))));

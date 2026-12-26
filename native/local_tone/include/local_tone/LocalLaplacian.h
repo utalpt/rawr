@@ -172,6 +172,12 @@ struct LlfConfig {
 // and returns the same one; a host benchmark may submit and start another).
 using LlfPhaseHook = std::function<VkCommandBuffer(VkCommandBuffer, const char* phase)>;
 
+// Rawr 17U fork: the picture inside an image that also holds rows or columns the sensor left blank (x1, y1: one past the
+// last). Outside it the filter sees the picture's edge repeated. All zero: the whole image is the picture.
+struct LlfKeep {
+    std::uint32_t x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+};
+
 struct LlfAnalyseInfo {
     VkCommandBuffer commandBuffer = VK_NULL_HANDLE;
     std::uint32_t width = 0, height = 0;
@@ -179,6 +185,7 @@ struct LlfAnalyseInfo {
     std::array<float, 3> luma = kAp1Luma;
     const DehazeView* dehaze = nullptr;  // recorded estimate: the filter sees the dehazed image
     std::uint32_t slot = 0;
+    LlfKeep keep;
     LlfPhaseHook hook;
 };
 

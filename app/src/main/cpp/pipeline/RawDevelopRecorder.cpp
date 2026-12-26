@@ -670,6 +670,22 @@ RawDevelopRecordResult RawDevelopRecorder::record(const RawDevelopRecordInput& i
             targets.height = in.previewHeight;
             targets.first = {slot.linear.image, slot.linear.view};
             if (displayImage != slot.linear.image) targets.second = {displayImage, displayView};
+            // Rawr 17U fork: the 60 fps modes leave 512 rows blank (cropEdgesHighFps). They are off the screen, but the
+            // filter must not take them for black. Two pixels in, clear of the scaling's mix with them.
+            if (in.metadata.cameraContext) {
+                const auto kept = rawrcam::video::contextKeptArea(in.rawWidth, in.rawHeight, *in.metadata.cameraContext,
+                                                                  in.videoHighFps);
+                if (kept.valid()) {
+                    const auto rect = rawrcam::video::scaleVideoSourceRect(
+                        {kept.x, kept.y, kept.width, kept.height, false}, in.rawWidth, in.rawHeight, in.previewWidth,
+                        in.previewHeight);
+                    const auto near = [](uint32_t at) { return at > 0 ? at + 2u : 0u; };
+                    const auto far = [](uint32_t end, uint32_t size) { return end < size ? end - 2u : size; };
+                    if (rect.width > 8u && rect.height > 8u)
+                        targets.keep = {near(rect.x), near(rect.y), far(rect.x + rect.width, in.previewWidth),
+                                        far(rect.y + rect.height, in.previewHeight)};
+                }
+            }
             const auto luma = develop::rendered::dynamicRangeLuma(
                 composeCameraToAp1(in.sensorToLinearSrgb),
                 in.tonemapParams.aePostGain * std::exp2(in.tonemapParams.exposureEV));

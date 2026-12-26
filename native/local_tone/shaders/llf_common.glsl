@@ -30,6 +30,8 @@ layout(push_constant) uniform LlfPush {
     float dhzStrength;
     vec4 luma;      // RGB -> Y weights; w: dehaze stored -> estimate scale
     float toe;      // Rawr 17U fork: EV taken off the darkest tones of the result (llfToe); 0 = none
+    uint keepX;     // Rawr 17U fork: the picture inside the image, first | end << 16 per axis (llf_prep); 0 = all of it
+    uint keepY;
 } pc;
 
 struct LlfLevel {

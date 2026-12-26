@@ -46,6 +46,7 @@ struct DynamicRangeTargets {
     std::uint32_t width = 0, height = 0;
     rawr::local_tone::ImageRef first;   // measured and receives the result (the scene-linear / HDR image)
     rawr::local_tone::ImageRef second;  // optional distinct copy (the SDR display copy): same gain / transmission
+    rawr::local_tone::LlfKeep keep;     // Rawr 17U fork: the picture inside the images, without the sensor's blank edges
 };
 
 struct DynamicRangeRecord {

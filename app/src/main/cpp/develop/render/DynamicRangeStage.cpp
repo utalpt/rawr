@@ -139,6 +139,7 @@ DynamicRangeRecord DynamicRangeStage::recordRealtime(VkCommandBuffer cmd, std::u
         analyse.height = targets.height;
         analyse.image = targets.first;
         analyse.luma = luma;
+        analyse.keep = targets.keep;
         analyse.dehaze = out.dehaze ? &view : nullptr;
         analyse.slot = slot;
         out.analysed = state.analysed = llf_->recordAnalyse(analyse);
@@ -181,6 +182,7 @@ DynamicRangeRecord DynamicRangeStage::recordStill(VkCommandBuffer cmd,
         analyse.height = targets.height;
         analyse.image = targets.first;
         analyse.luma = luma;
+        analyse.keep = targets.keep;
         analyse.dehaze = out.dehaze ? &view : nullptr;
         out.analysed = llf_->recordAnalyse(analyse);
         if (out.analysed) {
