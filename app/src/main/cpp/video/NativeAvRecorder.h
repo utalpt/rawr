@@ -146,7 +146,9 @@ private:
     size_t heldVideoBytes_ = 0;
     std::vector<HeldAudio> heldAudio_;  // muxerMutex_
     bool holdingAudio_ = false;         // muxerMutex_
-    int64_t audioFromUs_ = -1;          // muxerMutex_: a moved start drops the sound before it
+    // muxerMutex_: the file's time 0, its first frame (from originBootUs_). The file used to begin with the recorder:
+    // 0.1 to 0.6 s with sound and no picture, or with neither. Sound before the first frame is left out.
+    int64_t fileStartUs_ = 0;
     mutable std::mutex statsMutex_;
     std::string failure_;
     bool eosTimedOut_ = false;  // Rawr 17U fork: stop ended without the encoder's EOS; clip kept

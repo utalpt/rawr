@@ -366,7 +366,8 @@ void NativeAvRecorder::writeSample(Track track, const uint8_t* data, size_t capa
     const uint8_t* bytes = data + sample.offset;
     if (track == Track::Video) {
         if (!muxer_->hasVideo()) throw std::runtime_error("HEVC sample before output format");
-        muxer_->writeVideo(bytes, static_cast<size_t>(sample.size), sample.presentationTimeUs,
+        muxer_->writeVideo(bytes, static_cast<size_t>(sample.size),
+                           std::max<int64_t>(0, sample.presentationTimeUs - fileStartUs_),
                            (sample.flags & AMEDIACODEC_BUFFER_FLAG_KEY_FRAME) != 0);
     } else {
         if (!muxer_->hasAudio()) throw std::runtime_error("AAC sample before output format");
@@ -419,6 +420,15 @@ void NativeAvRecorder::openStart(bool fromLast) {
     heldVideoBytes_ = 0;
     const size_t from = fromLast && !frames.empty() ? frames.size() - 1 : 0;
     const int64_t movedUs = frames.empty() ? 0 : frames[from].bootPtsUs - firstUs;
+    if (!frames.empty()) {
+        const int64_t startUs = std::max<int64_t>(0, frames[from].bootPtsUs - originBootUs_);
+        std::lock_guard<std::mutex> lock(muxerMutex_);
+        // Stopped before any sound after the first frame: the clip keeps what it has.
+        const bool sound = !stopRequested_.load() ||
+                           std::any_of(heldAudio_.begin(), heldAudio_.end(),
+                                       [&](const HeldAudio& packet) { return packet.ptsUs >= startUs; });
+        if (sound) fileStartUs_ = startUs;
+    }
     for (size_t i = from; i < frames.size(); ++i)
         writeVideoFrame(frames[i].bytes.data(), frames[i].bytes.size(), frames[i].info, frames[i].bootPtsUs,
                         frames[i].arrivedNs);
@@ -426,10 +436,9 @@ void NativeAvRecorder::openStart(bool fromLast) {
     int64_t firstSoundUs = -1;
     {
         std::lock_guard<std::mutex> lock(muxerMutex_);
-        if (from > 0) audioFromUs_ = std::max<int64_t>(0, frames[from].bootPtsUs - originBootUs_);
         holdingAudio_ = false;
         for (const auto& packet : heldAudio_) {
-            if (audioFromUs_ >= 0 && packet.ptsUs < audioFromUs_) {
+            if (packet.ptsUs < fileStartUs_) {
                 ++soundDropped;
                 continue;
             }
@@ -439,7 +448,7 @@ void NativeAvRecorder::openStart(bool fromLast) {
         heldAudio_.clear();
         heldAudio_.shrink_to_fit();
     }
-    if (from > 0) {
+    if (soundDropped > 0) {
         std::lock_guard<std::mutex> lock(statsMutex_);
         firstAudioPtsUs_ = firstSoundUs >= 0 ? firstSoundUs + originBootUs_ : -1;
     }
@@ -455,8 +464,8 @@ void NativeAvRecorder::writeAudioLocked(const uint8_t* data, size_t size, int64_
         heldAudio_.push_back({std::vector<uint8_t>(data, data + size), ptsUs});
         return;
     }
-    if (audioFromUs_ >= 0 && ptsUs < audioFromUs_) return;
-    muxer_->writeAudio(data, size, ptsUs);
+    if (ptsUs < fileStartUs_) return;
+    muxer_->writeAudio(data, size, ptsUs - fileStartUs_);
 }
 
 void NativeAvRecorder::writeVideoFrame(const uint8_t* data, size_t capacity, const AMediaCodecBufferInfo& info,
