@@ -1,5 +1,9 @@
 #include "video/VideoEncoderPrewarm.h"
 
+#include <thread>
+#include <algorithm>
+#include <array>
+#include <android/hardware_buffer.h>
 #include <android/log.h>
 #include <sys/system_properties.h>
 #include <time.h>
@@ -67,6 +71,17 @@ bool buildEncoder(const HevcVideoEncoderSpec& spec, AMediaCodec** codec, ANative
         return false;
     }
 }
+// Rawr 17U fork: MemAvailable of /proc/meminfo in MB, -1 when it cannot be read.
+long availableMemoryMb() noexcept {
+    std::FILE* file = std::fopen("/proc/meminfo", "re");
+    if (!file) return -1;
+    char line[128];
+    long kb = -1;
+    while (std::fgets(line, sizeof(line), file))
+        if (std::sscanf(line, "MemAvailable: %ld kB", &kb) == 1) break;
+    std::fclose(file);
+    return kb < 0 ? -1 : kb / 1024;
+}
 }  // namespace
 
 VideoEncoderPrewarm& VideoEncoderPrewarm::instance() {
@@ -102,6 +117,66 @@ void VideoEncoderPrewarm::freeEntry(Entry& entry) noexcept {
         entry.window = nullptr;
     }
     entry.codecName.clear();
+}
+
+// Rawr 17U fork: the first take after opening the app lost frames while the encoder's input buffers (17 to 26 MB each)
+// were being allocated: 7 ms each before the first frame and 27 to 62 ms each during it, against 1 to 2 ms in the next
+// take, whose memory had just been given back (17U, 60 fps Open Gate, Dec 26). The same amount is allocated and given
+// back here, ahead of the first take, on its own thread; it stops as soon as a recording starts.
+void VideoEncoderPrewarm::warmBuffers(const HevcVideoEncoderSpec& spec) noexcept {
+    constexpr int kBuffers = 16;  // VideoOutput::kYuvWriterImages
+    const uint64_t key = (uint64_t(spec.width) << 33) | (uint64_t(spec.height) << 1) | (spec.bitDepth > 8 ? 1u : 0u);
+    const int64_t now = bootNs();
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (warmingBuffers_ || recordingActive_) return;
+        if (key == warmedKey_ && now - warmedAtNs_ < 60'000'000'000) return;
+        warmingBuffers_ = true;
+    }
+    try {
+        std::thread([this, spec, key] {
+            std::array<AHardwareBuffer*, kBuffers> buffers{};
+            const long beforeMb = availableMemoryMb();
+            const int64_t begin = bootNs();
+            int made = 0;
+            double slowestMs = 0.0;
+            AHardwareBuffer_Desc desc{};
+            desc.width = uint32_t(spec.width);
+            desc.height = uint32_t(spec.height);
+            desc.layers = 1;
+            desc.format = spec.bitDepth > 8 ? 0x36u : 0x23u;  // YCbCr_P010, YCbCr_420_888: the encoder's own
+            desc.usage = AHARDWAREBUFFER_USAGE_VIDEO_ENCODE | AHARDWAREBUFFER_USAGE_GPU_DATA_BUFFER;
+            const double bytes = double(spec.width) * spec.height * (spec.bitDepth > 8 ? 3.0 : 1.5);
+            // Never where it could push other apps out: the recording itself needs as much.
+            const bool room = beforeMb > 0 && double(beforeMb) * 1048576.0 > 3.0 * kBuffers * bytes;
+            while (room && made < kBuffers) {
+                {
+                    std::lock_guard<std::mutex> lock(mutex_);
+                    if (recordingActive_) break;
+                }
+                const int64_t one = bootNs();
+                if (AHardwareBuffer_allocate(&desc, &buffers[std::size_t(made)]) != 0) break;
+                slowestMs = std::max(slowestMs, msBetween(one, bootNs()));
+                ++made;
+            }
+            for (int i = 0; i < made; ++i) AHardwareBuffer_release(buffers[std::size_t(i)]);
+            const int64_t end = bootNs();
+            {
+                std::lock_guard<std::mutex> lock(mutex_);
+                warmingBuffers_ = false;
+                if (made == kBuffers) {
+                    warmedKey_ = key;
+                    warmedAtNs_ = end;
+                }
+            }
+            __android_log_print(ANDROID_LOG_INFO, kTag,
+                                "VIDEO_BUFFER_WARM %dx%d buffers=%d ms=%.1f slowestMs=%.1f availableMb=%ld", int(spec.width),
+                                int(spec.height), made, msBetween(begin, end), slowestMs, beforeMb);
+        }).detach();
+    } catch (const std::exception&) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        warmingBuffers_ = false;
+    }
 }
 
 bool VideoEncoderPrewarm::warm(const HevcVideoEncoderSpec& spec) noexcept {
@@ -159,6 +234,7 @@ bool VideoEncoderPrewarm::warm(const HevcVideoEncoderSpec& spec) noexcept {
     if (installed) {
         __android_log_print(ANDROID_LOG_INFO, kTag, "VIDEO_ENCODER_PREWARM ready buildMs=%.3f codec=%s spec=%s",
                             msBetween(buildNs, readyNs), codecName.c_str(), hevcSpecText(spec).c_str());
+        if (!spec.apv) warmBuffers(spec);
     }
     return installed;
 }

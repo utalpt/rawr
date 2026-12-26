@@ -514,7 +514,7 @@ bool VideoOutput::startYuv(JNIEnv* env, jobject surface, uint32_t width, uint32_
         char prewarmSetting[PROP_VALUE_MAX] = {};
         __system_property_get("debug.rawr.video_yuv_prewarm", prewarmSetting);
         const uint32_t prewarm =
-            std::min<uint32_t>(prewarmSetting[0] ? uint32_t(std::atoi(prewarmSetting)) : 12u, kYuvWriterImages - 2u);
+            std::min<uint32_t>(prewarmSetting[0] ? uint32_t(std::atoi(prewarmSetting)) : 14u, kYuvWriterImages - 2u);
         std::vector<jobject> extra;
         const auto prewarmStart = monotonicNs();
         while (yuvReadyTarget_ + extra.size() < prewarm) {

@@ -16,6 +16,7 @@
 #include "video/VideoResamplePolicy.h"
 
 #include <android/log.h>
+#include <sys/resource.h>
 #include <sys/system_properties.h>
 #include <time.h>
 #include <unistd.h>
@@ -538,6 +539,44 @@ void FrameSubmitCoordinator::tryPair(uint64_t timestampNs) {
     (void)submitMatchedFrame(matched);
 }
 
+// Rawr 17U fork: VIDEO_START_STALL (log only).
+void FrameSubmitCoordinator::beginStartSteps(bool on) noexcept {
+    auto& t = startSteps_;
+    t.on = on;
+    if (!on) {
+        t.lastEnd = 0;
+        return;
+    }
+    rusage usage{};
+    (void)getrusage(RUSAGE_THREAD, &usage);
+    t.begin = clockNs(CLOCK_MONOTONIC);
+    t.slot = t.video = t.acquired = t.begin;
+    t.submitNs = 0;
+    t.cpu = clockNs(CLOCK_THREAD_CPUTIME_ID);
+    t.minorFaults = usage.ru_minflt;
+    t.majorFaults = usage.ru_majflt;
+    t.waits = usage.ru_nvcsw;
+    t.preempted = usage.ru_nivcsw;
+}
+void FrameSubmitCoordinator::endStartSteps(uint64_t ordinal) noexcept {
+    auto& t = startSteps_;
+    if (!t.on) return;
+    t.on = false;
+    const int64_t end = clockNs(CLOCK_MONOTONIC);
+    const int64_t idle = t.lastEnd ? t.begin - t.lastEnd : 0;
+    t.lastEnd = end;
+    if (end - t.begin < 25'000'000 && idle < 40'000'000) return;
+    rusage usage{};
+    (void)getrusage(RUSAGE_THREAD, &usage);
+    const auto ms = [](int64_t ns) { return double(ns) / 1e6; };
+    LOGI("VIDEO_START_STALL ordinal=%llu totalMs=%.1f idleBeforeMs=%.1f slot=%.1f encoder=%.1f screen=%.1f "
+         "recordAndSubmit=%.1f ofWhichSubmit=%.1f cpuMs=%.1f minorFaults=%ld majorFaults=%ld waits=%ld preempted=%ld",
+         (unsigned long long)ordinal, ms(end - t.begin), ms(idle), ms(t.slot - t.begin), ms(t.video - t.slot),
+         ms(t.acquired - t.video), ms(end - t.acquired), ms(t.submitNs), ms(clockNs(CLOCK_THREAD_CPUTIME_ID) - t.cpu),
+         usage.ru_minflt - t.minorFaults, usage.ru_majflt - t.majorFaults, usage.ru_nvcsw - t.waits,
+         usage.ru_nivcsw - t.preempted);
+}
+
 bool FrameSubmitCoordinator::submitMatchedFrame(rawrcam::imaging::MatchedFrame& matched) {
     auto& image = matched.image;
     auto& meta = matched.metadata;
@@ -685,6 +724,7 @@ std::optional<FrameSubmitCoordinator::AcquiredSubmit> FrameSubmitCoordinator::ac
     // in the tonemap plus the scopes/present pass (~1.2 ms GPU at 4K60).
     // Rawr 17U fork: the look-ahead ring is still filling (lookaheadHoldMonitor_): keep the last picture.
     const bool monitorHeld = videoIndex && lookaheadHoldMonitor_;
+    if (startSteps_.on) startSteps_.video = clockNs(CLOCK_MONOTONIC);
     const bool monitorThrottled = monitorHeld ||
         (videoIndex && videoHighFps_.load(std::memory_order_relaxed) && ((videoMonitorTick_++ & 1u) != 0u));
     if (uiActive && !presentationPaused_ && !metadata.hidePreview && swapchainRenderer_.ready() && !slot->previewSubmitted &&
@@ -1069,8 +1109,10 @@ void FrameSubmitCoordinator::submitSplitVideoAndMonitor(const SubmitParams& para
         part.pCommandBuffers = &command;
         part.signalSemaphoreCount = signal ? 1u : 0u;
         part.pSignalSemaphores = signal;
+        const int64_t submitBegin = startSteps_.on ? clockNs(CLOCK_MONOTONIC) : 0;
         std::lock_guard<std::mutex> queueLock(queueSubmitMutex_);
         vkCheck(vkQueueSubmit(vulkanContext_.queue(), 1, &part, fence), "video queue submit");
+        if (submitBegin) startSteps_.submitNs += clockNs(CLOCK_MONOTONIC) - submitBegin;
         ++partsSubmitted;
     };
     const auto splitSubmit = [&](VkCommandBuffer command) -> VkCommandBuffer {
@@ -2174,6 +2216,12 @@ bool FrameSubmitCoordinator::submitAhb(uint64_t timestampNs, rawrcam::imaging::R
                               white,       wb,  sensorToSrgb,   &metadata, &colorState};
     // Rawr 17U fork (Dec 25): a lens switch's first frame is metered here, before it is shown (FirstFrameMeter.h).
     if (imageLease && diagnosticsPort_.wantsFirstFrameMeter(metadata)) meterFirstFrame(params, imageLease, videoReady);
+    beginStartSteps(videoReady && !startDiagDone_);
+    struct StepsEnd {
+        FrameSubmitCoordinator& owner;
+        uint64_t ordinal;
+        ~StepsEnd() { owner.endStartSteps(ordinal); }
+    } stepsEnd{*this, metadata.frameOrdinal};
     uint32_t slotIndex = 0;
     bool slotSelected = false;
     bool swapchainImageAcquired = false;
@@ -2209,7 +2257,9 @@ bool FrameSubmitCoordinator::submitAhb(uint64_t timestampNs, rawrcam::imaging::R
             return false;
         }
         slotSelected = true;
+        if (startSteps_.on) startSteps_.slot = startSteps_.video = clockNs(CLOCK_MONOTONIC);
         auto acquired = acquireSubmitSlot(params, slot, slotIndex);
+        if (startSteps_.on) startSteps_.acquired = clockNs(CLOCK_MONOTONIC);
         if (!acquired) return false;
         swapchainImageAcquired = acquired->swapIndex.has_value();
         if (acquired->videoIndex && (acquired->raw->importBufferAvailable || slot->rawCopy.image != VK_NULL_HANDLE ||

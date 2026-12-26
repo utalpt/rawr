@@ -417,6 +417,14 @@ class FrameSubmitCoordinator final {
     void drainThumbnails() noexcept;
     // VIDEO_START_DIAG (submit): the first 1.5 s of each recording.
     int64_t startDiagRecording_ = -1, startDiagBeginNs_ = 0, startDiagLastNs_ = 0, lookaheadBuildMs_ = -1;
+    // VIDEO_START_STALL: where the frame thread's time went, for the slow frames of a recording's first 1.5 s.
+    struct StartSteps {
+        bool on = false;
+        int64_t begin = 0, slot = 0, video = 0, acquired = 0, submitNs = 0, cpu = 0, lastEnd = 0;
+        long minorFaults = 0, majorFaults = 0, waits = 0, preempted = 0;
+    } startSteps_{};
+    void beginStartSteps(bool on) noexcept;
+    void endStartSteps(uint64_t ordinal) noexcept;
     uint64_t videoSlotWaits_ = 0;  // Rawr 17U fork: frames that waited for a GPU slot while recording
     int64_t dropDiagNs_ = 0;  // Rawr 17U fork: VIDEO_DROP_REASONS every 2 s while recording
     bool startDiagDone_ = true;

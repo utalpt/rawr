@@ -57,10 +57,14 @@ private:
     VideoEncoderPrewarm() = default;
     [[nodiscard]] PreparedEncoder held() const noexcept;
     static void freeEntry(Entry& entry) noexcept;
+    void warmBuffers(const HevcVideoEncoderSpec& spec) noexcept;  // Rawr 17U fork
 
     mutable std::mutex mutex_;
     Entry entry_;
     bool recordingActive_ = false;
+    bool warmingBuffers_ = false;
+    uint64_t warmedKey_ = 0;
+    int64_t warmedAtNs_ = 0;
 };
 
 }  // namespace rawrcam::video
