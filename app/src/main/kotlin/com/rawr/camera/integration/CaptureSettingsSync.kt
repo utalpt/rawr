@@ -10,7 +10,7 @@ import com.rawr.camera.video.VideoEncoderSetup
 import com.rawr.camera.video.VideoFrameSize
 import com.rawr.camera.video.VideoResolutionMode
 import com.rawr.camera.video.encoderSetup
-import com.rawr.camera.video.toVideoImageSettings
+import com.rawr.camera.video.toViewfinderImageSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -181,7 +181,7 @@ internal class CaptureSettingsSync(
         syncSetting({ if (it.isVideo) it.videoHighlightEnabled else it.photoHighlightEnabled }) {
             previewCoordinator.setHighlightReconstructionEnabled(it)
         }
-        syncSetting({ it.toVideoImageSettings() }) {
+        syncSetting({ it.toViewfinderImageSettings() }) {
             previewCoordinator.setVideoImageSettings(it)
             // FCC and defringe are part of the prewarmed pipeline.
             prewarmVideo()

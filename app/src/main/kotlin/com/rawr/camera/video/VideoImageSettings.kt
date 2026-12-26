@@ -54,3 +54,17 @@ fun SettingsValues.toVideoImageSettings(): VideoImageSettings {
         videoDistortionCorrectionEnabled
     )
 }
+
+/**
+ * Rawr 17U fork (Paulo, Dec 26): what the viewfinder and an idle recorder are given. The viewfinder takes its highlight
+ * method, threshold and compression from here, and in Photo it was given Video's: Photo's own values changed the photo
+ * and not the picture on screen (COMPRESSION at 0 and 300 looked the same, the photos far apart). In Video, Video's.
+ */
+fun SettingsValues.toViewfinderImageSettings(): VideoImageSettings = toVideoImageSettings().let {
+    if (isVideo) it else it.copy(
+        highlightEnabled = photoHighlightEnabled,
+        highlightMethod = photoHighlightMethod,
+        highlightThreshold = photoHighlightThreshold,
+        highlightCompression = photoHighlightCompression
+    )
+}
