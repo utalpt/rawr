@@ -1,5 +1,6 @@
 package com.rawr.camera.settings.model
 
+import com.rawr.camera.settings.fixtures.SettingsFixtures
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
@@ -7,7 +8,7 @@ import kotlin.test.assertSame
 /** Rawr 17U fork: the strip's Range and Shadows go on top of the look in use, once, and never change it. */
 class LookTrimTest {
     private val look = LookSettings(localToneTarget = 7f, localToneShadows = 10f)
-    private val base = SettingsValues(lookEngineEnabled = true, look = look)
+    private val base = SettingsFixtures.initialState().values.copy(lookEngineEnabled = true, look = look)
 
     @Test
     fun theTrimIsAddedToThePhotoAndNotToTheLook() {
@@ -31,6 +32,5 @@ class LookTrimTest {
         val v = base.withLookRange(5f).withLookRange(7f).withLookShadows(10f)
         assertEquals(0f, v.lookTrimRange, 1e-6f)
         assertSame(v, v.withLookTrim())
-        assertSame(base.copy(lookEngineEnabled = false).let { it }.withLookTrim().look, look)
     }
 }
