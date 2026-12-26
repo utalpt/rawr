@@ -64,8 +64,9 @@ struct Params {
     uint32_t yuv1[4];
     float warp[4];          // VIDEO_FAST_WARP: cx, cy (sensor pixels), focalPx, invOutHeight
     float warpRows[15][4];  // 5 vertical rolling-shutter slices x 3 rows of 3x3 M_k (Rawr 17U fork, mikebilly)
+    float localTone[4];     // luminance weights, on (Rawr 17U fork)
 };
-static_assert(sizeof(Params) == 320);
+static_assert(sizeof(Params) == 336);
 constexpr VkDeviceSize kMaxLscBytes = 256 * 1024;
 // Shaper domain: white-balanced camera RGB in [0, kShaperMax], log2 with a
 // linear toe below kShaperToe. HL off clamps every channel to the lowest WB
@@ -368,6 +369,7 @@ void VideoFastPath::destroy() noexcept {
     if (meterLowPipeline_) vkDestroyPipeline(device_, meterLowPipeline_, nullptr);
     meterLowPipeline_ = VK_NULL_HANDLE;
     for (auto& image : meter_) rawrcam::vulkan::destroyOwnedImage(device_, image);
+    for (auto& image : toneIn_) rawrcam::vulkan::destroyOwnedImage(device_, image);
     for (auto& image : filmIn_) rawrcam::vulkan::destroyOwnedImage(device_, image);
     for (auto& image : filmOut_) rawrcam::vulkan::destroyOwnedImage(device_, image);
     if (pipelineLayout_) vkDestroyPipelineLayout(device_, pipelineLayout_, nullptr);
@@ -389,7 +391,7 @@ void VideoFastPath::record(VkCommandBuffer command, uint32_t frameSlot, const Vi
                            tonemap::TonemapRecordInfo tone, const EncoderTarget& target, uint32_t queueFamily,
                            VkImageView monitorView, bool monitorEnabled, VkQueryPool stagePool, const Warp* warp,
                            const std::function<void()>& beforeRelease, const FilmPass* film, bool meter,
-                           const VideoDemosaic::Frame* meterFrame) {
+                           const VideoDemosaic::Frame* meterFrame, const LocalTonePass* localTone) {
     meteredLive_ = false;
     if (frameSlot >= kSlots || !target.buffer || (!frame.rawBuffer && !frame.rawView) || frame.cfa > 3u ||
         frame.white <= 0.0f)
@@ -458,6 +460,27 @@ void VideoFastPath::record(VkCommandBuffer command, uint32_t frameSlot, const Vi
                                 height_, film->width, film->height);
         }
     }
+    // 2x variant: the shader works on the source (twice the output a side).
+    const uint32_t sourceWidth = half_ ? 2u * width_ : width_, sourceHeight = half_ ? 2u * height_ : height_;
+    // Rawr 17U fork: Local tone runs on the film's small image, or on one of its own.
+    const bool toneMode = localTone != nullptr && localTone->run && localToneAvailable();
+    const uint32_t lowWidth = filmMode ? film->width : std::max(1u, sourceWidth / 4u);
+    const uint32_t lowHeight = filmMode ? film->height : std::max(1u, sourceHeight / 4u);
+    if (toneMode && !filmMode) {
+        auto& image = toneIn_[frameSlot];
+        const bool fresh = image.image == VK_NULL_HANDLE;
+        if (fresh)
+            image = rawrcam::vulkan::createOwnedImage(physical_, device_, lowWidth, lowHeight,
+                                                      VK_FORMAT_R16G16B16A16_SFLOAT,
+                                                      VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT);
+        VkImageMemoryBarrier writable =
+            imageBarrier(image.image, fresh ? VK_IMAGE_LAYOUT_UNDEFINED : VK_IMAGE_LAYOUT_GENERAL,
+                         VK_IMAGE_LAYOUT_GENERAL, fresh ? 0 : VK_ACCESS_SHADER_READ_BIT, VK_ACCESS_SHADER_WRITE_BIT);
+        vkCmdPipelineBarrier(command, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
+                             VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 0, nullptr, 0, nullptr, 1, &writable);
+    }
+    const rawrcam::vulkan::OwnedImage* low =
+        filmMode ? &filmIn_[frameSlot] : (toneMode ? &toneIn_[frameSlot] : nullptr);
     tone.commandBuffer = command;
     tone.input = {grid_.view, VK_FORMAT_R16G16B16A16_SFLOAT, VK_IMAGE_LAYOUT_GENERAL, n, n * n};
     tone.output = {lut_.view, VK_FORMAT_R16G16B16A16_SFLOAT, VK_IMAGE_LAYOUT_GENERAL, n, n * n};
@@ -557,6 +580,10 @@ void VideoFastPath::record(VkCommandBuffer command, uint32_t frameSlot, const Vi
             params.warpRows[k * 3u + 2][2] = 1.0f;
         }
     }
+    if (toneMode) {
+        for (std::size_t c = 0; c < 3; ++c) params.localTone[c] = localTone->luma[c];
+        params.localTone[3] = 1.0f;
+    }
     std::memcpy(params_[frameSlot].mapped, &params, sizeof(params));
 
     VkDescriptorImageInfo raw{VK_NULL_HANDLE, useBuffer ? dummyRaw_.view : frame.rawView, VK_IMAGE_LAYOUT_GENERAL};
@@ -564,9 +591,9 @@ void VideoFastPath::record(VkCommandBuffer command, uint32_t frameSlot, const Vi
     VkDescriptorBufferInfo uniform{params_[frameSlot].buffer, 0, sizeof(Params)};
     VkDescriptorBufferInfo lsc{lsc_[frameSlot].buffer, 0, VK_WHOLE_SIZE};
     VkDescriptorImageInfo lut{sampler_, filmMode ? filmOut_[frameSlot].view : lut_.view, VK_IMAGE_LAYOUT_GENERAL};
-    VkDescriptorImageInfo filmSampled{sampler_, filmMode ? filmIn_[frameSlot].view : lut_.view,
+    VkDescriptorImageInfo filmSampled{sampler_, low ? low->view : lut_.view,
                                       VK_IMAGE_LAYOUT_GENERAL};
-    VkDescriptorImageInfo filmWritten{VK_NULL_HANDLE, filmMode ? filmIn_[frameSlot].view : grid_.view,
+    VkDescriptorImageInfo filmWritten{VK_NULL_HANDLE, low ? low->view : grid_.view,
                                       VK_IMAGE_LAYOUT_GENERAL};
     VkDescriptorBufferInfo encoder{target.buffer, 0, VK_WHOLE_SIZE};
     VkDescriptorImageInfo monitor{VK_NULL_HANDLE, monitorView, VK_IMAGE_LAYOUT_GENERAL};
@@ -605,8 +632,6 @@ void VideoFastPath::record(VkCommandBuffer command, uint32_t frameSlot, const Vi
     }
     push.width = geometry.rawWidth();
     push.height = geometry.rawHeight();
-    // 2x variant: the shader works on the source (twice the output a side).
-    const uint32_t sourceWidth = half_ ? 2u * width_ : width_, sourceHeight = half_ ? 2u * height_ : height_;
     push.outWidth = sourceWidth;
     push.outHeight = sourceHeight;
     // The caller keeps the shifted crop, or the warped window, inside the margin.
@@ -675,18 +700,21 @@ void VideoFastPath::record(VkCommandBuffer command, uint32_t frameSlot, const Vi
                              nullptr, 0, nullptr, 1, &metered);
     }
     bool filmed = false;
-    if (filmMode) {
-        // The small image, the engine on it, then the pass below samples both.
+    if (low) {
+        // The small image, Local tone and the film engine on it, then the pass below samples it.
         vkCmdBindPipeline(command, VK_PIPELINE_BIND_POINT_COMPUTE, filmLowPipeline_);
         vkCmdBindDescriptorSets(command, VK_PIPELINE_BIND_POINT_COMPUTE, pipelineLayout_, 0, 1, &sets_[frameSlot], 0,
                                 nullptr);
         vkCmdPushConstants(command, pipelineLayout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);
-        vkCmdDispatch(command, (film->width + 15u) / 16u, (film->height + 15u) / 16u, 1);
-        VkImageMemoryBarrier binned = imageBarrier(filmIn_[frameSlot].image, VK_IMAGE_LAYOUT_GENERAL,
+        vkCmdDispatch(command, (lowWidth + 15u) / 16u, (lowHeight + 15u) / 16u, 1);
+        if (toneMode) localTone->run(command, low->image, low->view, lowWidth, lowHeight);  // waits for the pass above
+        VkImageMemoryBarrier binned = imageBarrier(low->image, VK_IMAGE_LAYOUT_GENERAL,
                                                    VK_IMAGE_LAYOUT_GENERAL, VK_ACCESS_SHADER_WRITE_BIT,
                                                    VK_ACCESS_SHADER_READ_BIT);
         vkCmdPipelineBarrier(command, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 0,
                              nullptr, 0, nullptr, 1, &binned);
+    }
+    if (filmMode) {
         filmed = film->run(command, frameSlot, filmIn_[frameSlot].view, filmOut_[frameSlot].view);
         VkImageMemoryBarrier done = imageBarrier(filmOut_[frameSlot].image, VK_IMAGE_LAYOUT_GENERAL,
                                                  VK_IMAGE_LAYOUT_GENERAL, VK_ACCESS_SHADER_WRITE_BIT,

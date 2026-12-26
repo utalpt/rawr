@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -47,6 +48,7 @@ struct DynamicRangeTargets {
     rawr::local_tone::ImageRef first;   // measured and receives the result (the scene-linear / HDR image)
     rawr::local_tone::ImageRef second;  // optional distinct copy (the SDR display copy): same gain / transmission
     rawr::local_tone::LlfKeep keep;     // Rawr 17U fork: the picture inside the images, without the sensor's blank edges
+    rawr::local_tone::LlfStats seed;    // Rawr 17U fork: used while the slot has none of its own (a recording's first frames)
 };
 
 struct DynamicRangeRecord {
@@ -61,6 +63,24 @@ struct DynamicRangeRecord {
 // Rawr 17U fork: the scene's base range (LlfStats::baseRange, stops) as the viewfinder last measured it, for the exposure
 // meter's look adjustments; 0 = not known (Local tone off, no frame yet).
 inline std::atomic<float> viewfinderBaseRange{0.0f};
+// Rawr 17U fork: the viewfinder's last statistics, for a recording's first frames: each slot applies its previous frame's
+// plan, so the first three came out without Local tone. Invalid while Local tone is off.
+class ViewfinderToneStats final {
+   public:
+    void store(const rawr::local_tone::LlfStats& stats) noexcept {
+        std::lock_guard<std::mutex> lock(mutex_);
+        stats_ = stats;
+    }
+    rawr::local_tone::LlfStats load() const noexcept {
+        std::lock_guard<std::mutex> lock(mutex_);
+        return stats_;
+    }
+
+   private:
+    mutable std::mutex mutex_;
+    rawr::local_tone::LlfStats stats_{};
+};
+inline ViewfinderToneStats viewfinderToneStats;
 
 class DynamicRangeStage final {
    public:
@@ -82,6 +102,8 @@ class DynamicRangeStage final {
     // plan. Dehaze is not smoothed: its airlight and t_min wobble moves the picture by < 0.002 EV.
     DynamicRangeRecord recordRealtime(VkCommandBuffer cmd, std::uint32_t slot, const DynamicRangeTargets& targets,
                                       const std::array<float, 3>& luma, const tonemap_integration::LookDynamicRange& dr);
+    // Rawr 17U fork: builds the processors now (any thread, before the first record), not on the first frame.
+    void prewarm() { (void)ensure(); }
     // A frame recorded without the stage: the slot's next frame has no plan.
     void skip(std::uint32_t slot) noexcept;
 

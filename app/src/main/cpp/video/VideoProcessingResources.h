@@ -63,6 +63,8 @@ class VideoProcessingResources final {
         std::unique_ptr<VideoDemosaic> demosaic;
         // 17U fast path (RAW -> P010 in one pass) and the RGBA16F tonemap that bakes its LUT.
         std::unique_ptr<tonemap::TonemapEngine> fastBake;
+        std::unique_ptr<rawrcam::tonemap_integration::LookEngineSync> fastLookSync;  // after fastBake
+        std::unique_ptr<develop::rendered::DynamicRangeStage> dynamicRange;  // the look's Local tone, built ahead
         std::unique_ptr<VideoFastPath> fast;
         std::array<std::unique_ptr<rawr::post::PostDemosaicProcessor>, rawrcam::imaging::kRealtimeFramesInFlight>
             post{};
@@ -101,6 +103,7 @@ class VideoProcessingResources final {
         return processingKey_ == same;
     }
     void beginRecording();
+    static std::unique_ptr<develop::rendered::DynamicRangeStage> makeDynamicRange(rawrcam::vulkan::VulkanContext& context);
     // Rawr 17U fork, lens switch while recording: rebuilds only the RAW stage for the new lens's RAW size and image
     // area (same output size, zoom and the rest); a no-op when they match. Throws if the new RAW cannot fill the
     // output. Idles the GPU first.
@@ -154,6 +157,8 @@ class VideoProcessingResources final {
     std::vector<CachedRawStage> rawCache_;
     static constexpr size_t kRawCacheSize = 2;  // the other rear lenses (17U: 3 in all); ~250 MB a stage at 4K
     std::unique_ptr<tonemap::TonemapEngine> fastBake_;
+    // Rawr 17U fork: the same for the fast path's engine (a look changed after it was built did not reach its takes).
+    std::unique_ptr<rawrcam::tonemap_integration::LookEngineSync> fastLookSync_;
     std::unique_ptr<VideoFastPath> fast_;
     bool fastLogged_ = false;
     bool fastZoomed_ = false;  // Rawr 17U fork: last frame of a zoom-following recording left the fast path for zoom

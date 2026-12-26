@@ -690,8 +690,10 @@ RawDevelopRecordResult RawDevelopRecorder::record(const RawDevelopRecordInput& i
                 composeCameraToAp1(in.sensorToLinearSrgb),
                 in.tonemapParams.aePostGain * std::exp2(in.tonemapParams.exposureEV));
             const auto dr = dynamicRange_->recordRealtime(slot.command, in.slotIndex, targets, luma, *look);
-            if (dr.stats.valid)
+            if (dr.stats.valid) {
                 develop::rendered::viewfinderBaseRange.store(dr.stats.baseRange, std::memory_order_relaxed);
+                develop::rendered::viewfinderToneStats.store(dr.stats);
+            }
             if (auditSubmitCount < kPipelineAuditFrames && audit_) {
                 audit_("PIPELINE_DYNAMIC_RANGE slot=" + std::to_string(in.slotIndex) +
                        " target=" + std::to_string(look->target) + " shadows=" + std::to_string(look->shadows) +
@@ -705,6 +707,7 @@ RawDevelopRecordResult RawDevelopRecorder::record(const RawDevelopRecordInput& i
         } else if (dynamicRange_) {
             dynamicRange_->skip(in.slotIndex);
             develop::rendered::viewfinderBaseRange.store(0.0f, std::memory_order_relaxed);
+            develop::rendered::viewfinderToneStats.store({});
         }
     }
 

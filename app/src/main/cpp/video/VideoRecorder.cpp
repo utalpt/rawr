@@ -538,10 +538,11 @@ std::array<uint32_t, 2> pipEncoding(const tonemap::TonemapParams& p) {
 }  // namespace
 
 // Look engine: the look's Dynamic Range stage, as in the viewfinder (the slot's previous frame's plan), measured on
-// the post-demosaic image and applied to it and to the SDR copy the tonemap reads (when distinct).
-void VideoRecorder::recordDynamicRange(VkCommandBuffer command, uint32_t frameSlot,
-                                       rawr::post::PostDemosaicProcessor& stage, const std::array<float, 9>& cameraToAp1,
-                                       const tonemap::TonemapParams& params) {
+// the first image and applied to it and to the second when there is one. Rawr 17U fork: the image is the caller's (the
+// full path's post-demosaic image, or the fast path's small one).
+void VideoRecorder::recordDynamicRange(VkCommandBuffer command, uint32_t frameSlot, uint32_t width, uint32_t height,
+                                       rawr::local_tone::ImageRef first, rawr::local_tone::ImageRef second,
+                                       const std::array<float, 3>& luma) {
     const auto look = resources_.requestedLook();
     const auto dr = look ? tonemap_integration::decodeDynamicRange(*look) : tonemap_integration::LookDynamicRange{};
     if (!look || !dr.active()) {
@@ -549,19 +550,13 @@ void VideoRecorder::recordDynamicRange(VkCommandBuffer command, uint32_t frameSl
         return;
     }
     if (!resources_.dynamicRange_)
-        resources_.dynamicRange_ = std::make_unique<develop::rendered::DynamicRangeStage>(
-            resources_.context_.gpuContext(), rawrcam::imaging::kRealtimeFramesInFlight, [](const std::string& line) {
-                __android_log_print(ANDROID_LOG_WARN, "RawrNativeVideo", "%s", line.c_str());
-            },
-            /*halfPyramid=*/false);
+        resources_.dynamicRange_ = VideoProcessingResources::makeDynamicRange(resources_.context_);
     develop::rendered::DynamicRangeTargets targets{};
-    targets.width = output_.extent_.width;
-    targets.height = output_.extent_.height;
-    targets.first = {stage.outputImage(), stage.outputView()};
-    if (stage.sdrOutputImage() != VK_NULL_HANDLE && stage.sdrOutputImage() != stage.outputImage())
-        targets.second = {stage.sdrOutputImage(), stage.sdrOutputView()};
-    const auto luma =
-        develop::rendered::dynamicRangeLuma(cameraToAp1, params.aePostGain * std::exp2(params.exposureEV));
+    targets.width = width;
+    targets.height = height;
+    targets.first = first;
+    if (second.image != VK_NULL_HANDLE && second.image != first.image) targets.second = second;
+    targets.seed = develop::rendered::viewfinderToneStats.load();
     resources_.dynamicRange_->recordRealtime(command, frameSlot, targets, luma, dr);
 }
 void VideoRecorder::record(VkCommandBuffer command, uint32_t frameSlot, uint32_t imageIndex, uint32_t rawWidth,
@@ -736,15 +731,28 @@ void VideoRecorder::record(VkCommandBuffer command, uint32_t frameSlot, uint32_t
     // Rawr 17U fork (Dec 22): zoomed, the fast pass now draws the zoom window itself through its warped variant
     // (a zoom-only homography, below); the full path's 4K demosaic and Lanczos took ~16-24 ms a frame at 4K60,
     // past the 16.7 ms a frame has (Dec 22 recording: ~280 frames dropped by the render loop in 30 s).
+    // Rawr 17U fork: the look's Local tone runs inside the fast pass (VideoFastPath's LocalTonePass). Dehaze moves each
+    // colour on its own, which a gain cannot carry: the full path.
+    const auto toneLuma =
+        develop::rendered::dynamicRangeLuma(cameraToAp1, params.aePostGain * std::exp2(params.exposureEV));
+    const auto fastLook = resources_.fastBake_ && resources_.fastBake_->lookEngine()
+                              ? resources_.requestedLook()
+                              : std::optional<tonemap_integration::LookSpec>{};
+    const auto fastRange =
+        fastLook ? tonemap_integration::decodeDynamicRange(*fastLook) : tonemap_integration::LookDynamicRange{};
+    const bool fastTone = fastLook && fastRange.localLaplacian();
+    if (!fastReason && fastLook && fastRange.dehaze()) fastReason = "dehaze";
+    if (!fastReason && fastTone && !resources_.fast_->localToneAvailable()) fastReason = "local_tone";
     // The film runs inside the fast pass (VideoFastPath's film mode); without it, in the full path below.
     const bool filmFused = filmWanted && !fastReason && resources_.fast_->filmAvailable();
     if (filmWanted && !fastReason && !filmFused) fastReason = "film";
     videoPathState().store(fastReason ? fastReason : "fast", std::memory_order_relaxed);
     if (!resources_.fastLogged_) {
         resources_.fastLogged_ = true;
-        __android_log_print(ANDROID_LOG_INFO, "RawrNativeVideo", "VIDEO_FAST_PATH active=%d reason=%s live=%d",
+        __android_log_print(ANDROID_LOG_INFO, "RawrNativeVideo", "VIDEO_FAST_PATH active=%d reason=%s live=%d localTone=%d shadows=%.0f range=%.1f",
                             fastReason ? 0 : 1, fastReason ? fastReason : "none",
-                            resources_.demosaic_->liveZoom() ? 1 : 0);
+                            resources_.demosaic_->liveZoom() ? 1 : 0, fastTone ? 1 : 0, double(fastRange.shadows),
+                            double(fastRange.target));
         resources_.fastZoomed_ = fastReason && std::strcmp(fastReason, "zoom") == 0;
     } else if (resources_.fast_ && resources_.demosaic_->liveZoom()) {
         const bool zoomed = fastReason && std::strcmp(fastReason, "zoom") == 0;
@@ -765,6 +773,12 @@ void VideoRecorder::record(VkCommandBuffer command, uint32_t frameSlot, uint32_t
         zoomWarp = zoomOnlyWarp(*resources_.demosaic_, resources_.fast_->half());
     const VideoFastPath::Warp* fastWarp = zoomWarp ? &*zoomWarp : (warp ? &*warp : nullptr);
     if (!fastReason) {
+        if (fastLook && resources_.fastLookSync_) resources_.fastLookSync_->sync(*fastLook);
+        VideoFastPath::LocalTonePass tonePass{};
+        tonePass.luma = toneLuma;
+        tonePass.run = [&](VkCommandBuffer cmd, VkImage image, VkImageView view, uint32_t width, uint32_t height) {
+            recordDynamicRange(cmd, frameSlot, width, height, {image, view}, {}, toneLuma);
+        };
         tonemap::TonemapRecordInfo bakeTone{};
         bakeTone.cameraToWorkingColumnMajor3x3 = cameraToAp1.data();
         bakeTone.params = params;
@@ -797,7 +811,8 @@ void VideoRecorder::record(VkCommandBuffer command, uint32_t frameSlot, uint32_t
                                      const auto pipSpace = pipEncoding(params);
                                      output_.recordPip(command, imageIndex, pipSpace[0], pipSpace[1]);
                                  },
-                                 filmFused ? &filmPass : nullptr, bool(sceneMeter), meterFrame);
+                                 filmFused ? &filmPass : nullptr, bool(sceneMeter), meterFrame,
+                                 fastTone ? &tonePass : nullptr);
         meteredLive_ = bool(sceneMeter) && resources_.fast_->meteredLive();
         // Rawr 17U fork: the scene meter (auto exposure while recording) on the pass's small camera-colour image -
         // the fast pass has no demosaiced frame for it, and without it the exposure froze when the recording began.
@@ -887,7 +902,10 @@ void VideoRecorder::record(VkCommandBuffer command, uint32_t frameSlot, uint32_t
             output_.extent_.width, output_.extent_.height, stage.outputView(), stage.sdrOutputView(),
             !resources_.tonemap_->lookEngine());
     }
-    if (resources_.tonemap_->lookEngine()) recordDynamicRange(command, frameSlot, stage, cameraToAp1, params);
+    if (resources_.tonemap_->lookEngine())
+        recordDynamicRange(command, frameSlot, output_.extent_.width, output_.extent_.height,
+                           {stage.outputImage(), stage.outputView()}, {stage.sdrOutputImage(), stage.sdrOutputView()},
+                           toneLuma);
     timing.markVideoPostDone(command, frameSlot);
     vkCmdWriteTimestamp(command, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, stagePool, 14);
     if (splitSubmit) command = splitSubmit(command);

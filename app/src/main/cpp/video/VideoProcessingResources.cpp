@@ -157,6 +157,14 @@ std::unique_ptr<rawrcam::tonemap_integration::LookEngineSync> makeLookSync(
 }
 }  // namespace
 
+std::unique_ptr<develop::rendered::DynamicRangeStage> VideoProcessingResources::makeDynamicRange(
+    rawrcam::vulkan::VulkanContext& context) {
+    return std::make_unique<develop::rendered::DynamicRangeStage>(
+        context.gpuContext(), rawrcam::imaging::kRealtimeFramesInFlight, [](const std::string& line) {
+            __android_log_print(ANDROID_LOG_WARN, "RawrNativeVideo", "%s", line.c_str());
+        },
+        /*halfPyramid=*/false);
+}
 VideoProcessingResources::Prepared::~Prepared() {
     if (!device) return;
     for (auto& image : monitor) rawrcam::vulkan::destroyOwnedImage(device, image);
@@ -186,6 +194,9 @@ void VideoProcessingResources::beginRecording() {
     // A new recording: no slot has a previous frame's plan.
     if (dynamicRange_)
         for (uint32_t slot = 0; slot < rawrcam::imaging::kRealtimeFramesInFlight; ++slot) dynamicRange_->skip(slot);
+    // Rawr 17U fork: the look as it is now, ahead of the first frame (its tables take 20 to 70 ms).
+    if (fastLookSync_)
+        if (const auto look = requestedLook()) fastLookSync_->sync(*look);
 }
 void VideoProcessingResources::switchRaw(uint32_t rawWidth, uint32_t rawHeight, const VideoKeptArea& kept) {
     if (!demosaic_ || (processingKey_.rawWidth == rawWidth && processingKey_.rawHeight == rawHeight &&
@@ -391,6 +402,11 @@ VideoProcessingResources::Prepared VideoProcessingResources::prepare(rawrcam::vu
         }
     }
     out.lookSync = makeLookSync(*out.tonemap, renderLut);
+    if (out.fastBake) out.fastLookSync = makeLookSync(*out.fastBake, renderLut);
+    if (renderLut && renderLut->lookStage) {
+        out.dynamicRange = makeDynamicRange(context);
+        out.dynamicRange->prewarm();
+    }
     return out;
 }
 void VideoProcessingResources::install(Prepared&& prepared) {
@@ -402,6 +418,8 @@ void VideoProcessingResources::install(Prepared&& prepared) {
     lookSync_ = std::move(prepared.lookSync);
     demosaic_ = std::move(prepared.demosaic);
     fastBake_ = std::move(prepared.fastBake);
+    fastLookSync_ = std::move(prepared.fastLookSync);
+    dynamicRange_ = std::move(prepared.dynamicRange);
     fast_ = std::move(prepared.fast);
     post_ = std::move(prepared.post);
     for (uint32_t i = 0; i < monitor_.size(); ++i) {
@@ -426,6 +444,7 @@ void VideoProcessingResources::release() noexcept {
     dynamicRange_.reset();
     lookSync_.reset();
     fast_.reset();
+    fastLookSync_.reset();
     fastBake_.reset();
     for (auto& stage : post_) stage.reset();
     {
@@ -459,7 +478,11 @@ void VideoProcessingResources::updateRenderLut(const rawrcam::tonemap_integratio
         std::lock_guard<std::mutex> cacheLock(rawCacheMutex_);  // prebuildRaw reads tonemap_ under it
         tonemap_ = std::move(tonemap);
     }
-    if (fastBake_) fastBake_ = makeTonemap(context_, VK_FORMAT_R16G16B16A16_SFLOAT, renderLut);
+    if (fastBake_) {
+        fastLookSync_.reset();
+        fastBake_ = makeTonemap(context_, VK_FORMAT_R16G16B16A16_SFLOAT, renderLut);
+        fastLookSync_ = makeLookSync(*fastBake_, renderLut);
+    }
     lookSync_ = makeLookSync(*tonemap_, renderLut);
 }
 void VideoProcessingResources::collectStageTiming(uint32_t frameSlot) {

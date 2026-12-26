@@ -60,6 +60,16 @@ class VideoFastPath final {
     // Film with the stabilisation warp (sub-pixel, as recordings without the film).
     bool filmWarpAvailable() const noexcept { return filmAvailable() && filmWarpPipeline_ != VK_NULL_HANDLE; }
 
+    // Rawr 17U fork: the look's Local tone in this pass (Paulo, Dec 26: a take at Shadows +100 looked like one at 0; the
+    // pass had the look's colours but not this filter). The RAW is binned into the film's small linear image, or one a
+    // quarter of the source a side; [run] filters it in place (camera colour, white balanced; alpha to be left alone)
+    // and the RAW -> YUV pass gives each pixel the gain found there. [luma]: that colour -> the filter's luminance.
+    struct LocalTonePass {
+        std::array<float, 3> luma{};
+        std::function<void(VkCommandBuffer, VkImage, VkImageView, uint32_t width, uint32_t height)> run;
+    };
+    bool localToneAvailable() const noexcept { return filmLowPipeline_ != VK_NULL_HANDLE; }
+
     // Rawr 17U fork: the scene meter's image (auto exposure while recording). The full path meters its demosaiced
     // frame; this pass has none, so with [meter] it bins the RAW into a quarter-size linear camera-colour image
     // (RGBA16F, GENERAL, ready for compute reads) the caller hands to the meter. Without it Rawr AE got no frames
@@ -83,7 +93,8 @@ class VideoFastPath final {
                 const VideoDemosaic& geometry, tonemap::TonemapEngine& bake, tonemap::TonemapRecordInfo tone,
                 const EncoderTarget& target, uint32_t queueFamily, VkImageView monitorView, bool monitorEnabled, VkQueryPool stagePool,
                 const Warp* warp = nullptr, const std::function<void()>& beforeRelease = {},
-                const FilmPass* film = nullptr, bool meter = false, const VideoDemosaic::Frame* meterFrame = nullptr);
+                const FilmPass* film = nullptr, bool meter = false, const VideoDemosaic::Frame* meterFrame = nullptr,
+                const LocalTonePass* localTone = nullptr);
     // Rawr 17U fork: whether the last record() metered `meterFrame` (the live frame) rather than `frame`.
     bool meteredLive() const noexcept { return meteredLive_; }
 
@@ -124,6 +135,7 @@ class VideoFastPath final {
     VkPipeline filmLowPipeline_ = VK_NULL_HANDLE;  // RAW -> the small image the engine films
     // Film mode, per frame slot: the image the engine films and its film frame (RGBA16F, sampled by the pass).
     std::array<rawrcam::vulkan::OwnedImage, kSlots> filmIn_{}, filmOut_{};
+    std::array<rawrcam::vulkan::OwnedImage, kSlots> toneIn_{};  // Local tone without the film: its small image
     // The scene meter's image per slot, and the descriptor sets that write it (binding 8).
     VkPipeline meterLowPipeline_ = VK_NULL_HANDLE;
     std::array<rawrcam::vulkan::OwnedImage, kSlots> meter_{};

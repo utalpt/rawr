@@ -123,6 +123,12 @@ DynamicRangeRecord DynamicRangeStage::recordRealtime(VkCommandBuffer cmd, std::u
             out.stats = raw;
         }
     }
+    if (filter && !havePlan && targets.seed.valid) {
+        lastPlan_ = std::chrono::steady_clock::now();
+        out.stats = filter_.update(targets.seed, 1.0f / 240.0f);
+        out.plan = lt::llfPlan(out.stats, params);
+        havePlan = true;
+    }
     barrier(cmd);
     lt::DehazeView view{};
     if (dr.dehaze() &&
