@@ -133,6 +133,13 @@ class VideoSession final {
     // transition mutex when the camera is configured; recordings and the
     // prewarm crop inside it, and Open Gate records just this area.
     void setKeptArea(const VideoKeptArea& kept) noexcept { kept_ = kept; }
+    // Rawr 17U fork: the shape Open Gate keeps above 30 fps (the 30 fps image area; 0, 0 = the kept area as it is), set
+    // with the kept area. The prewarm left it out: it built 4096x2560 for a 3408x2560 recording, so every Open Gate
+    // take at 60 fps built its processing again at REC and lost frames while it did (Paulo, Dec 26).
+    void setOpenGateShape(uint32_t width, uint32_t height) noexcept {
+        openGateWidth_ = width;
+        openGateHeight_ = height;
+    }
     // Rawr 17U fork, lens switch while recording. The active lens's sensor orientation, set with the kept area when
     // the camera is configured; start() latches it as the recording's. A lens turned 180 degrees from it (front vs
     // back) is turned back in the recorder (both mirror bits), and the viewfinder shows the recording as it began.
@@ -243,6 +250,7 @@ class VideoSession final {
     uint32_t aspectNum_ = 0, aspectDen_ = 0;
     bool aspectHalve_ = false;
     uint32_t stabCrop_ = 0;
+    uint32_t openGateWidth_ = 0, openGateHeight_ = 0;
     color::DcpProfilePtr dcpProfile_;
     float dcpWeight1_ = 1.0f;
     bool prewarmVideo(uint32_t width, uint32_t height, uint32_t bitDepth);

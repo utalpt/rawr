@@ -113,6 +113,7 @@ SessionEngine::SessionEngine(std::string filesDir) : filesDir_(std::move(filesDi
         lastCameraContext_ = std::make_shared<const rawrcam::metadata::CameraContextMetadata>(metadata);
         // Recordings frame inside the image area: padded raw edges stay out.
         videoSession_.setKeptArea(videoKeptAreaLocked(metadata));
+        setOpenGateShapeLocked(metadata);
         (void)frameFromActiveShiftLocked();  // the metering bias reads its cache
         // Rawr 17U fork, lens switch while recording: the recording keeps its encoder and rebuilds its RAW stage
         // for this lens (and turns a front/back frame to the orientation it began with).
@@ -486,6 +487,13 @@ rawrcam::video::VideoKeptArea SessionEngine::videoKeptAreaLocked(
     return rawrcam::video::contextKeptArea(realtime_.rawWidth(), realtime_.rawHeight(), m, videoHighFps_);
 }
 
+void SessionEngine::setOpenGateShapeLocked(const rawrcam::metadata::CameraContextMetadata& m) {
+    if (!videoHighFps_) return videoSession_.setOpenGateShape(0, 0);
+    const uint32_t rawW = m.geometry.rawBufferWidth, rawH = m.geometry.rawBufferHeight;
+    const auto normal = rawrcam::video::videoKeptArea(rawW, rawH, m.cropLeft, m.cropTop, m.cropRight, m.cropBottom);
+    videoSession_.setOpenGateShape(normal.valid() ? normal.width : rawW, normal.valid() ? normal.height : rawH);
+}
+
 void SessionEngine::setVideoHighFps(bool high) {
     std::lock_guard<std::mutex> lock(mu_);
     if (videoHighFps_ == high) return;
@@ -496,6 +504,8 @@ void SessionEngine::setVideoHighFps(bool high) {
     const auto kept = videoKeptAreaLocked(*lastCameraContext_);
     LOGI("VIDEO_KEPT_AREA highFps=%d kept=%u,%u %ux%u", high ? 1 : 0, kept.x, kept.y, kept.width, kept.height);
     videoSession_.setKeptArea(kept);
+    setOpenGateShapeLocked(*lastCameraContext_);
+    markVideoPrewarmDirty();  // Open Gate's size may have changed with it; nothing is built when it has not
     (void)frameFromActiveShiftLocked();  // a kept tap outlives the fps change: the metering bias reads the cache
     applyVideoCropLocked();
 }

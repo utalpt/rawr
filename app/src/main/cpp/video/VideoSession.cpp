@@ -225,6 +225,9 @@ bool VideoSession::prewarmVideo(uint32_t width, uint32_t height, uint32_t bitDep
             // Open Gate: the whole image area, padded raw edges left out.
             width = (kept_.valid() ? kept_.width : rawWidth) & ~1u;
             height = (kept_.valid() ? kept_.height : rawHeight) & ~1u;
+            // As SessionEngine::videoFrameLocked and Kotlin's openGateSize.
+            if (openGateWidth_ != 0 && openGateHeight_ != 0 && (aspectNum_ == 0 || aspectDen_ == 0))
+                videoAspectFit(width, height, openGateWidth_, openGateHeight_);
             videoStabCrop(width, height, stabCrop_);
         }
         if (aspectNum_ != 0 && aspectDen_ != 0) {

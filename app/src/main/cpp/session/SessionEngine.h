@@ -382,6 +382,7 @@ class SessionEngine {
     void applyVideoCropLocked();
     // Base frame (0x0 = the image area) with the aspect crop applied.
     void videoFrameLocked(uint32_t& width, uint32_t& height) const;
+    void setOpenGateShapeLocked(const rawrcam::metadata::CameraContextMetadata& m);  // Rawr 17U fork
     rawrcam::video::VideoKeptArea videoKeptAreaLocked(const rawrcam::metadata::CameraContextMetadata& m) const;
     rawrcam::diagnostics::PipelineDiagnostics pipelineDiagnostics_{
         [this](const std::string& line) { appendDiagnostic(line); }};

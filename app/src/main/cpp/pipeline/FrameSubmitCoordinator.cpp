@@ -2149,9 +2149,9 @@ bool FrameSubmitCoordinator::submitAhb(uint64_t timestampNs, rawrcam::imaging::R
             if (wallNs - startDiagBeginNs_ > 1'500'000'000) {
                 startDiagDone_ = true;
                 const auto& r = videoDropReasons_;
-                LOGI("VIDEO_START_DIAG noSlot=%llu encoderBusy=%llu presentFail=%llu pairer=%llu stale=%llu "
+                LOGI("VIDEO_START_DIAG slotWaits=%llu noSlot=%llu encoderBusy=%llu presentFail=%llu pairer=%llu stale=%llu "
                      "submitFail=%llu geometry=%llu ringBuildMs=%lld frames(ordinal@msSincePrev):%s",
-                     (unsigned long long)r.noSlot, (unsigned long long)r.encoderBusy,
+                     (unsigned long long)videoSlotWaits_, (unsigned long long)r.noSlot, (unsigned long long)r.encoderBusy,
                      (unsigned long long)r.presentFail, (unsigned long long)r.pairer, (unsigned long long)r.stale,
                      (unsigned long long)r.submitFail, (unsigned long long)r.geometry,
                      (long long)lookaheadBuildMs_, startDiagLine_.c_str());
@@ -2182,6 +2182,23 @@ bool FrameSubmitCoordinator::submitAhb(uint64_t timestampNs, rawrcam::imaging::R
         releaseCompletedSlots(false);
         drainThumbnails();
         auto* slot = frameSlots_.findAvailable(&slotIndex);
+        // Rawr 17U fork: while recording, wait for the GPU instead of dropping the frame. The frames that queued up while
+        // REC was being set up arrive together, take every slot in a few ms, and the next ones were lost (3 or 4 at the
+        // start of each take, Dec 26). The camera's queue holds the frames behind this one meanwhile.
+        if (!slot && videoReady) {
+            std::array<VkFence, rawrcam::imaging::kRealtimeFramesInFlight> fences{};
+            uint32_t count = 0;
+            for (const auto& busy : frameSlots_)
+                if (busy.submitted) fences[count++] = busy.fence;
+            if (count > 0) {
+                const VkResult waited =
+                    vkWaitForFences(vulkanContext_.device(), count, fences.data(), VK_FALSE, 40'000'000ull);
+                if (waited != VK_SUCCESS && waited != VK_TIMEOUT) vkCheck(waited, "video slot wait");
+                ++videoSlotWaits_;
+                releaseCompletedSlots(false);
+                slot = frameSlots_.findAvailable(&slotIndex);
+            }
+        }
         if (!slot) {
             trace.record(rawrcam::diagnostics::RuntimeTraceStage::SlotUnavailable, timestampNs, metadata.frameOrdinal);
             performanceTracker_.recordDropped();
