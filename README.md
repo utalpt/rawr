@@ -553,7 +553,7 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   at 60 fps.
 - **60 fps sensor modes:** the blank rows they pad are left out of the viewfinder, metering and recording
   (`image.cropEdgesHighFps`), on the rear lenses and the front camera. *(Already in Rawr: Ed's #150.)*
-- **Steady start** (in testing): when the camera skips frames in the first half second, the file begins at the first
+- **Steady start:** when the camera skips frames in the first half second, the file begins at the first
   steady frame, sound and picture together, and its time starts at the first picture.
 - **Open Gate** at 60 fps records 3408x2560 (4:3), the same box as the viewfinder; 4096x3072 at 30 fps.
 - **The tele's DCG and ISZ record at 30 fps** (their sensor modes run 30; at 60 the camera HAL aborted), with the
