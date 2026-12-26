@@ -94,22 +94,6 @@ internal fun CaptureTopBar(
         val explained: @Composable () -> Unit = { if (help == null) content() else ExplainOnHold(help, content) }
         cells += id to explained
     }
-    // Peaking and the waveform scope as cells (the VIEW sheet's chips): a tap opens their choices, a long press VIEW.
-    val dockPeaking: @Composable () -> Unit = {
-        val peaking = com.rawr.camera.model.OverlayMode.Peaking in state.armedOverlays
-        val always = peaking && com.rawr.camera.model.OverlayMode.PeakingAlways in state.armedOverlays
-        DockToggleCell("PEAKING", if (always) "ALWAYS" else if (peaking) "FOCUS" else "OFF", peaking, o,
-            onLongClick = { dispatch(ToggleMonitorPanel) }
-        ) {
-            openChoices("dock_peaking", "PEAKING", peakingChoices(state, dispatch))
-        }
-    }
-    val dockWave: @Composable () -> Unit = {
-        val on = com.rawr.camera.model.ScopeType.Waveform in state.activeScopes
-        DockToggleCell("SCOPE", if (on) state.waveformMode.keyLabel() else "OFF", on, o, onLongClick = { dispatch(ToggleMonitorPanel) }) {
-            openChoices("dock_scope", "SCOPE", scopeChoices(state, dispatch))
-        }
-    }
     // Dock layout, held sideways: the row runs along the picture's edge; with the phone's top to the left it read from
     // the bottom up (FORMAT last). Laid out the other way round there, so the first option is at the top as held.
     val dockReversed = DockLayout.on && dockPart != 0 && state.orientation == com.rawr.camera.model.Orientation.Landscape &&
@@ -542,10 +526,6 @@ internal fun CaptureTopBar(
                     }
                 }
             }
-        }
-        if (dockSplit) {
-            cell("peaking") { dockPeaking() }
-            cell("scope") { dockWave() }
         }
         cell("view") {
             IconToggleButton(

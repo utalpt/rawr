@@ -1559,7 +1559,7 @@
  "Off: only the shutter and the lever work, as keys, and a long shutter press opens the system camera.": "关：只有快门和拨杆作为按键生效，长按快门会打开系统相机。",
  "Offer Rawr when the grip is attached": "连接手柄时提示使用 Rawr",
  "On": "开",
- "On most keys of the capture screen a long press explains the key. On these it does something: FILM, MULTI-F, STAB, CODEC, LOOK, DCP and the lenses open their settings. DRIVE opens the burst viewer. FLASH turns the torch on and off. MEM goes back to the settings before. P.FRAME turns the frame on or off. PEAKING and SCOPE open VIEW. ISO, SHUTTER, WB and AF lock the value in use. The last photo opens the Renderer.": "拍摄屏上大多数按键长按会显示说明。下面这些长按则有实际作用：FILM、MULTI-F、STAB、CODEC、LOOK、DCP 和镜头会打开各自设置；DRIVE 打开连拍查看器；FLASH 开关手电；MEM 回到之前的设置；P.FRAME 开关水印；PEAKING 和 SCOPE 打开 VIEW；ISO、SHUTTER、WB 和 AF 锁定当前值。最后一张照片打开渲染器。",
+ "On most keys of the capture screen a long press explains the key. On these it does something: FILM, MULTI-F, STAB, CODEC, LOOK, DCP and the lenses open their settings. DRIVE opens the burst viewer. FLASH turns the torch on and off. MEM goes back to the settings before. P.FRAME turns the frame on or off. ISO, SHUTTER, WB and AF lock the value in use. The last photo opens the Renderer.": "拍摄屏上大多数按键长按会显示说明。下面这些长按则有实际作用：FILM、MULTI-F、STAB、CODEC、LOOK、DCP 和镜头会打开各自设置；DRIVE 打开连拍查看器；FLASH 开关手电；MEM 回到之前的设置；P.FRAME 开关水印；ISO、SHUTTER、WB 和 AF 锁定当前值。最后一张照片打开渲染器。",
  "On the physical camera": "在物理相机上",
  "On · ": "开 · ",
  "On: 16-bit float with a whole-number black level, the merge's full range (Anton's request: no banding in the darkest parts). Off: 16-bit integers, black 1024 (Ed's layout).": "开：16 位浮点，黑电平为整数，保留合成的完整范围（Anton 的要求：最暗处不出现色带）。关：16 位整数，黑电平 1024（Ed 的布局）。",

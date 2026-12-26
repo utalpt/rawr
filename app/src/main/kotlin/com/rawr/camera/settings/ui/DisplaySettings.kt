@@ -107,7 +107,7 @@ internal fun DisplayControlsSettings(state: SettingsUiState, dispatch: SettingsD
             if (!original) {
                 SettingsRow(
                     title = "Long press on the keys",
-                    supportingText = "On most keys of the capture screen a long press explains the key. On these it does something: FILM, MULTI-F, STAB, CODEC, LOOK, DCP and the lenses open their settings. DRIVE opens the burst viewer. FLASH turns the torch on and off. MEM goes back to the settings before. P.FRAME turns the frame on or off. PEAKING and SCOPE open VIEW. ISO, SHUTTER, WB and AF lock the value in use. The last photo opens the Renderer.",
+                    supportingText = "On most keys of the capture screen a long press explains the key. On these it does something: FILM, MULTI-F, STAB, CODEC, LOOK, DCP and the lenses open their settings. DRIVE opens the burst viewer. FLASH turns the torch on and off. MEM goes back to the settings before. P.FRAME turns the frame on or off. ISO, SHUTTER, WB and AF lock the value in use. The last photo opens the Renderer.",
                     testTag = SettingsTestTags.row("DisplayControls", "long_press")
                 )
                 SettingDivider()

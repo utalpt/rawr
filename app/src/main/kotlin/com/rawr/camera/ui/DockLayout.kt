@@ -132,7 +132,7 @@ object DockLayout {
         buttonsState.value = prefs.getFloat("buttons", 1f).coerceIn(0f, 1f)
         fullState.value = prefs.getBoolean("fullscreen", true)
         setupState.value = prefs.getBoolean("setup_done", false)
-        prefs.getStringSet("pins_photo", null)?.let { photoPins.value = it.toSet() }
+        prefs.getStringSet("pins_photo", null)?.let { photoPins.value = withoutGoneKeys(it) }
         // MEM (Dec 8) joined the row above the picture after some had saved their pins: it starts there once.
         if (!prefs.getBoolean("mem_pinned_once", false)) {
             photoPins.value = photoPins.value + "mem"
@@ -148,7 +148,7 @@ object DockLayout {
             photoPins.value = photoPins.value + "meter"
             prefs.edit().putBoolean("meter_pinned_once", true).putStringSet("pins_photo", photoPins.value).apply()
         }
-        prefs.getStringSet("pins_video", null)?.let { videoPins.value = it.toSet() }
+        prefs.getStringSet("pins_video", null)?.let { videoPins.value = withoutGoneKeys(it) }
         // FILM (Dec 13) joined video's row above the picture the same way: it starts there once (at the row's end:
         // a cell not in the saved order goes last).
         if (!prefs.getBoolean("film_video_pinned_once", false)) {
@@ -192,8 +192,8 @@ object DockLayout {
     val fnRow: Boolean get() = fnState.value && (!sheet.value || editState.value)
 
     /**
-     * An option has a key of its own on this screen (METER, PEAKING, SCOPE), in either row: the VIEW sheet then leaves it
-     * out, so that it is in one place only (Paulo, Dec 25). Not shown, it is in the sheet.
+     * An option has a key of its own on this screen (METER), in either row: the VIEW sheet then leaves it out, so that it
+     * is in one place only (Paulo, Dec 25). Hidden with EDIT, it goes back to the sheet.
      */
     fun hasKey(id: String, video: Boolean, night: Boolean): Boolean =
         active && (id != "meter" || (!video && !night)) && !isHidden(modeKey(video, night), id)
@@ -224,6 +224,11 @@ object DockLayout {
     private val videoDefault = setOf("aspect", "res", "fps", "log", "codec", "stab", "film")
     private val photoPins = mutableStateOf(photoDefault)
     private val videoPins = mutableStateOf(videoDefault)
+
+    // Keys that are gone: PEAKING and SCOPE are only in the VIEW sheet (Paulo, Dec 26). With them the Fn row had eight or
+    // nine keys, their values cut short. Out of the saved pins too, or an empty row above the picture would keep its room.
+    private val GoneKeys = setOf("peaking", "scope")
+    internal fun withoutGoneKeys(saved: Set<String>): Set<String> = saved - GoneKeys
 
     fun isPinned(video: Boolean, id: String): Boolean = id in (if (video) videoPins.value else photoPins.value)
 
@@ -264,9 +269,7 @@ object DockLayout {
     /** Where the rows, columns and lists over the screen are (root pixels) while shown, for the EDIT card. */
     val occupied = androidx.compose.runtime.mutableStateMapOf<String, androidx.compose.ui.geometry.Rect>()
 
-    // PEAKING and SCOPE too (Paulo, Dec 26): with them the Fn row had eight or nine keys, their values cut short; they are
-    // in the VIEW sheet (MONITOR, SCOPES), one swipe down on the picture.
-    private val OptIn = setOf("mem", "peaking", "scope")
+    private val OptIn = setOf("mem")
     private val shownState = mutableStateOf<Map<String, Set<String>>>(emptyMap())
 
     fun isHidden(mode: String, id: String): Boolean =

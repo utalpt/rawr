@@ -30,7 +30,7 @@ From top to bottom:
 5. **The gallery, the shutter and Fn.** The gallery button shows your newest Rawr photo or video; a tap opens it
    with the rest of the camera roll, in the app chosen in **Settings > Display & Control > Gallery app**. Fn
    (the round key beside the shutter) opens a second row of options over the bottom of the picture, for example
-   FILE, DCP, P.FRAME, VIEW, SETUP and **EDIT** (whose + brings PEAKING and SCOPE there as keys). Beside Fn, **LOOK** shows the look in use and
+   FILE, DCP, P.FRAME, VIEW, SETUP and **EDIT**. Beside Fn, **LOOK** shows the look in use and
    opens its sheet.
 6. **The modes:** PHOTO, VIDEO, NIGHT, LONG and PANO (see 2.5).
 
@@ -102,7 +102,6 @@ On these it does something instead:
 | **FLASH** (photo) | Turns the torch on and off |
 | **MEM** | Goes back to the settings before |
 | **P.FRAME** | Turns the photo frame on or off |
-| **PEAKING**, **SCOPE** (when shown) | Opens VIEW |
 | **ISO**, **SHUTTER**, **WB**, **AF** | Locks the value in use |
 | The last photo | Opens the Renderer |
 

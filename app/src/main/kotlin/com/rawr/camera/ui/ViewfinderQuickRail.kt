@@ -324,15 +324,11 @@ internal fun ViewfinderQuickPanel(
     val highlight = quick.highlight
     val chipWidth = 72.dp
     val gap = CaptureDimens.ControlGap
-    // Rawr 17U fork: what has a key of its own on this screen is not here too (DockLayout.hasKey). With the SCOPE key
-    // only VECTOR is left of SCOPES: it goes to MONITOR.
+    // Rawr 17U fork: what has a key of its own on this screen is not here too (DockLayout.hasKey).
     val nightOn by com.rawr.camera.night.NightSettings.modeOn.collectAsState()
     val meterKey = DockLayout.hasKey("meter", quick.isVideo, nightOn)
-    val peakingKey = DockLayout.hasKey("peaking", quick.isVideo, nightOn)
-    val scopeKey = DockLayout.hasKey("scope", quick.isVideo, nightOn)
-    val vectorChip: @Composable () -> Unit = { ScopeChip(com.rawr.camera.model.ScopeType.Vectorscope, "VECTOR", chipWidth, state, dispatch) }
     val tabs = QuickSheetTab.entries.filter {
-        (it != QuickSheetTab.Scopes || !scopeKey) && (it != QuickSheetTab.Lens || !quick.isVideo) && (it != QuickSheetTab.Vf || quick.eyeControls)
+        (it != QuickSheetTab.Lens || !quick.isVideo) && (it != QuickSheetTab.Vf || quick.eyeControls)
     }
     val shown = if (tab in tabs) tab else tabs.first()
     androidx.compose.foundation.layout.Column(
@@ -560,7 +556,7 @@ internal fun ViewfinderQuickPanel(
                             val peaking = com.rawr.camera.model.OverlayMode.Peaking in state.armedOverlays
                             val always = peaking && com.rawr.camera.model.OverlayMode.PeakingAlways in state.armedOverlays
                             val value = if (always) "ALWAYS" else if (peaking) "FOCUS" else "OFF"
-                            if (!peakingKey) RailChip(
+                            RailChip(
                                 value = value,
                                 label = "PEAKING",
                                 active = peaking,
@@ -616,7 +612,6 @@ internal fun ViewfinderQuickPanel(
                             width = chipWidth,
                             help = HELP_FALSE_COLOR
                         ) { dispatch(com.rawr.camera.architecture.ToggleFalseColor) }
-                        if (scopeKey) vectorChip()
                     }
                     QuickSheetTab.Scopes -> {
                         val waveOn = com.rawr.camera.model.ScopeType.Waveform in state.activeScopes
@@ -632,7 +627,7 @@ internal fun ViewfinderQuickPanel(
                             help = HELP_SCOPES,
                             choices = { scopeChoices(state, dispatch) }
                         ) {}
-                        vectorChip()
+                        ScopeChip(com.rawr.camera.model.ScopeType.Vectorscope, "VECTOR", chipWidth, state, dispatch)
                     }
                     QuickSheetTab.Vf -> {
                         listOf(
