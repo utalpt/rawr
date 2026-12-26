@@ -98,7 +98,7 @@ enum class BackupSection(val id: String, val label: String, val description: Str
         private val capturePrefixes = listOf("capture_", "multiframe_", "experimental_")
         // Rawr 17U fork: the settings the fork keeps in this store, named so each has its section.
         private val forkInterfaceKeys = setOf("lens_bar_grouping", "lens_bar_size")
-        private val forkImageKeys = setOf("look_by_lens", "shared_look")
+        private val forkImageKeys = setOf("look_by_lens", "shared_look", "look_trim_range", "look_trim_shadows")
         private val forkCaptureKeys = setOf("tele_zoom_mm")
 
         /** The section a key belongs to, or null when no rule names it (see [sectionOf]). */
