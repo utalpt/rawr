@@ -240,7 +240,7 @@ private fun RailChip(
             ) {
                 haptics.selection()
                 if (choices == null) onClick()
-                else if (sheetList != null && DockLayout.active) sheetList.open = SheetList.Open(label, choices)
+                else if (sheetList != null && DockLayout.active) sheetList.open = SheetList.Open(label, help, choices)
                 else if (openChoices(tag, label, choices())) choicesOpen = true
             }.semantics { contentDescription = description },
         contentAlignment = Alignment.Center
@@ -250,7 +250,8 @@ private fun RailChip(
         StripTwoLineItem(
             valueText = value,
             valueColor = if (active) CaptureColors.AccentSoft else Color.White.copy(alpha = .95f),
-            labelText = label
+            labelText = label,
+            rolls = true
         )
     }
 }
@@ -299,7 +300,7 @@ internal object PeakingLevelState {
 }
 
 internal enum class QuickSheetTab(val label: String) {
-    Exposure("EXPO"), Highlights("HIGHL"), Detail("DETAIL"), Lens("LENS"), Monitor("MONITOR"), Scopes("SCOPES"), Vf("VF")
+    Exposure("EXPOSURE"), Highlights("HIGHL"), Detail("DETAIL"), Lens("LENS"), Monitor("MONITOR"), Scopes("SCOPES"), Vf("VF")
 }
 
 /**
@@ -393,7 +394,7 @@ internal fun ViewfinderQuickPanel(
                     QuickSheetTab.Exposure -> {
                         RailChip(
                             value = if (quick.rawrAeEnabled) "RAWR" else "DEVICE",
-                            label = "AE",
+                            label = "AUTO EXPOSURE",
                             active = quick.rawrAeEnabled,
                             enabled = enabled,
                             description = "Auto exposure ${if (quick.rawrAeEnabled) "Rawr" else "Device"}. Tap to switch.",
@@ -405,7 +406,7 @@ internal fun ViewfinderQuickPanel(
                         val next = RawrMetering.entries[(quick.metering.ordinal + 1) % RawrMetering.entries.size]
                         if (!meterKey) RailChip(
                             value = if (spotActive) "SPOT" else quick.metering.railLabel(),
-                            label = "MTR",
+                            label = "METERING",
                             active = spotActive && quick.rawrAeEnabled,
                             enabled = enabled && quick.rawrAeEnabled,
                             description = if (quick.rawrAeEnabled) "Metering ${quick.metering.label}" +
@@ -426,7 +427,7 @@ internal fun ViewfinderQuickPanel(
                         val nextShutter = RawrMaxShutter.entries[(quick.maxShutter.ordinal + 1) % RawrMaxShutter.entries.size]
                         RailChip(
                             value = quick.maxShutter.railLabel(),
-                            label = "SHUT",
+                            label = "SLOWEST SHUTTER",
                             active = quick.maxShutter != RawrMaxShutter.Auto && shutEnabled,
                             enabled = shutEnabled,
                             description = "Slowest auto shutter ${quick.maxShutter.label}. Tap to choose.",
@@ -581,7 +582,7 @@ internal fun ViewfinderQuickPanel(
                             val level = levels.indexOfFirst { it.first == PeakingLevelState.id }.coerceAtLeast(0)
                             RailChip(
                                 value = levels[level].second,
-                                label = "PEAK LVL",
+                                label = "PEAKING LEVEL",
                                 active = peaking,
                                 enabled = true,
                                 description = "Peaking sensitivity ${levels[level].second}. Tap to choose.",
@@ -596,7 +597,7 @@ internal fun ViewfinderQuickPanel(
                             ) { onEvent(CaptureQuickEvent.SetPeakingSensitivity(levels[(level + 1) % levels.size].first)) }
                         }
                         listOf(
-                            Triple("RAW HIGHL", com.rawr.camera.model.OverlayMode.RawHighlights, HELP_RAW_HL),
+                            Triple("RAW HIGHLIGHTS", com.rawr.camera.model.OverlayMode.RawHighlights, HELP_RAW_HL),
                             Triple("SHADOWS", com.rawr.camera.model.OverlayMode.TonemapShadows, HELP_TONEMAP_S)
                         ).forEach { (label, overlay, help) ->
                             val on = overlay in state.armedOverlays
@@ -613,7 +614,7 @@ internal fun ViewfinderQuickPanel(
                         }
                         RailChip(
                             value = if (state.falseColorManual) "ON" else "OFF",
-                            label = "FALSE COL",
+                            label = "FALSE COLOUR",
                             active = state.falseColorManual,
                             enabled = true,
                             description = "False colour ${if (state.falseColorManual) "on" else "off"}. Tap to switch.",
@@ -627,7 +628,7 @@ internal fun ViewfinderQuickPanel(
                         val wave = if (waveOn) state.waveformMode.keyLabel() else "OFF"
                         RailChip(
                             value = wave,
-                            label = "WAVE",
+                            label = "WAVEFORM",
                             active = waveOn,
                             enabled = true,
                             description = "Waveform $wave. Tap to choose.",
@@ -636,7 +637,7 @@ internal fun ViewfinderQuickPanel(
                             help = HELP_SCOPES,
                             choices = { scopeChoices(state, dispatch) }
                         ) {}
-                        ScopeChip(com.rawr.camera.model.ScopeType.Vectorscope, "VECTOR", chipWidth, state, dispatch)
+                        ScopeChip(com.rawr.camera.model.ScopeType.Vectorscope, "VECTORSCOPE", chipWidth, state, dispatch)
                     }
                     QuickSheetTab.Vf -> {
                         listOf(
@@ -683,7 +684,7 @@ internal fun ViewfinderQuickPanel(
                         val nextSize = sizes[(quick.lensBarSize.ordinal + 1) % sizes.size]
                         RailChip(
                             value = quick.lensBarSize.label.uppercase(),
-                            label = "BTN SIZE",
+                            label = "BUTTON SIZE",
                             active = false,
                             enabled = true,
                             description = "Lens button size ${quick.lensBarSize.label}. Tap to choose.",
@@ -705,16 +706,24 @@ internal fun ViewfinderQuickPanel(
 
 /** The open list of a chip: back, then its values; a pick goes back to the chips. */
 @Composable
-internal fun SheetListRow(open: SheetList.Open, gap: Dp, onBack: () -> Unit) {
+internal fun SheetListRow(open: SheetList.Open, gap: Dp, height: Dp = StripDimens.ParamRowHeight, onBack: () -> Unit) {
     val haptics = LocalCaptureHaptics.current
+    val showHelp = rememberControlHelp()
     val items = open.items()
     val scrolls = items.size > 5
     @Composable
     fun tile(value: String, label: String, active: Boolean, tag: String, modifier: Modifier, onClick: () -> Unit) = Box(
-        modifier.height(StripDimens.ParamRowHeight).testTag(tag).viewfinderChip(active = active)
-            .captureClickable(shape = CaptureTextRippleShape, role = Role.Button) { haptics.selection(); onClick() },
+        modifier.height(height).testTag(tag).viewfinderChip(active = active)
+            .captureCombinedClickable(shape = CaptureTextRippleShape, role = Role.Button, onLongClickLabel = "Explain",
+                onLongClick = { showHelp(open.help) }) { haptics.selection(); onClick() },
         contentAlignment = Alignment.Center
-    ) { StripTwoLineItem(valueText = value, valueColor = if (active) CaptureColors.AccentSoft else Color.White.copy(alpha = .95f), labelText = label) }
+    ) {
+        val color = if (active) CaptureColors.AccentSoft else Color.White.copy(alpha = .95f)
+        // A value alone sits in the middle of its key (over an empty second line it sat high).
+        if (label.isEmpty()) Text(value, color = color, fontFamily = CaptureMono, fontWeight = FontWeight.SemiBold, fontSize = 11.sp,
+            maxLines = 1, softWrap = false, style = ViewfinderTextStyle, modifier = Modifier.padding(horizontal = 5.dp).marqueeIfLong())
+        else StripTwoLineItem(valueText = value, valueColor = color, labelText = label, rolls = true)
+    }
     androidx.compose.foundation.layout.Row(
         if (scrolls) Modifier.horizontalScroll(rememberScrollState()) else Modifier.fillMaxWidth(),
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(gap)
@@ -908,7 +917,7 @@ private const val HELP_TONEMAP_S =
 private const val HELP_FALSE_COLOR =
     "False colour: paints the image by exposure level, to judge exposure at a glance."
 private const val HELP_SCOPES =
-    "Scopes: waveform and vectorscope in the corner of the viewfinder. WAVE picks luma, RGB or parade."
+    "Scopes: waveform and vectorscope in the corner of the viewfinder. WAVEFORM picks luma, RGB or parade."
 private const val HELP_VF =
     "Viewfinder controls: which control groups show (EXPO, INFO), the lens bar layout and its button size. " +
         "Also in Settings > Display."

@@ -2048,7 +2048,7 @@
  "Scene limit": "场景限制",
  "Scope": "示波器",
  "Scopes off": "示波器关闭",
- "Scopes: waveform and vectorscope in the corner of the viewfinder. WAVE picks luma, RGB or parade.": "示波器：取景器角落的波形图和矢量示波器。WAVE 可选亮度、RGB 或分量图。",
+ "Scopes: waveform and vectorscope in the corner of the viewfinder. WAVEFORM picks luma, RGB or parade.": "示波器：取景器角落的波形图和矢量示波器。WAVEFORM 可选亮度、RGB 或分量图。",
  "Scrub horizontally or vertically for manual focus, right or up is farther. Long press to lock autofocus, double tap for continuous autofocus.": "横向或纵向滑动进行手动对焦，向右或向上为更远。长按锁定自动对焦，双击为连续自动对焦。",
  "Scrubbers": "滑动控件",
  "Search": "搜索",
@@ -2841,8 +2841,12 @@
  "Closes the lens, then opens the next: the viewfinder stops for about 0.6 s": "先关闭当前镜头，再打开下一个：取景器会停顿约 0.6 秒",
  "0.6x, 1x and Tele (Normal) share one camera, so the viewfinder and a recording go on through a switch. The other lenses still close and open": "0.6x、1x 和 Tele（Normal）共用一个相机，切换时取景和录制都不会中断。其他镜头仍会先关闭再打开",
  "Digital zoom up to 28x on the lens in use: viewfinder, JPEG and HEVC / APV video. The DNG and RAW video stay the whole frame": "当前镜头最高 28 倍数字变焦：取景器、JPEG 和 HEVC / APV 视频。DNG 和 RAW 视频保持完整画幅",
- "Highlights: how blown-out areas are rebuilt. OFF; PROP spreads colour from around them; OPP works them out from the other colours. Tap to choose. With OPP, drag sideways to set how bright an area must be to count as blown out (1.00 is the sensor's limit); a double tap puts it back.": "高光：过曝区域的重建方式。OFF；PROP 从周围扩散颜色；OPP 根据其他颜色推算。点按选择。使用 OPP 时，左右拖动可设置多亮的区域算作过曝（1.00 为传感器极限）；双击恢复。",
- "Compression: how softly rebuilt highlights roll off to white. Higher keeps more detail in them, but flatter. Drag sideways, or tap for the ruler; a double tap puts it back. Works with OPP.": "压缩：重建后的高光过渡到白色的柔和程度。越高保留越多细节，但画面更平。左右拖动，或点按打开标尺；双击恢复。需配合 OPP。",
+ "Highlights: how blown-out areas are rebuilt. OFF; PROPAGATION spreads colour from around them; OPPOSED works them out from the other colours. Tap to choose. With OPPOSED, drag sideways to set how bright an area must be to count as blown out (1.00 is the sensor's limit); a double tap puts it back.": "高光：过曝区域的重建方式。OFF；PROPAGATION 从周围扩散颜色；OPPOSED 根据其他颜色推算。点按选择。使用 OPPOSED 时，左右拖动可设置多亮的区域算作过曝（1.00 为传感器极限）；双击恢复。",
+ "Compression: how softly rebuilt highlights roll off to white. Higher keeps more detail in them, but flatter. Drag sideways, or tap for the ruler; a double tap puts it back. Works with OPPOSED.": "压缩：重建后的高光过渡到白色的柔和程度。越高保留越多细节，但画面更平。左右拖动，或点按打开标尺；双击恢复。需配合 OPPOSED。",
  "Range: how many stops of light are kept before bright and dark areas are brought closer together. Lower shows more in skies and shade, but flatter. It is added to the look in use and does not change it. Drag sideways; a double tap goes back to the look's own.": "范围：在拉近亮部与暗部之前保留多少档光线。越低，天空和阴影中显示越多，但画面更平。叠加在当前风格上，不会更改该风格。左右拖动；双击恢复为风格自身的值。",
- "Shadows: lighter (+) or darker (-) dark areas. It is added to the look in use and does not change it. Drag sideways; a double tap goes back to the look's own.": "阴影：让暗部更亮（+）或更暗（-）。叠加在当前风格上，不会更改该风格。左右拖动；双击恢复为风格自身的值。"
+ "Shadows: lighter (+) or darker (-) dark areas. It is added to the look in use and does not change it. Drag sideways; a double tap goes back to the look's own.": "阴影：让暗部更亮（+）或更暗（-）。叠加在当前风格上，不会更改该风格。左右拖动；双击恢复为风格自身的值。",
+ "NOISE REDUCTION": "降噪",
+ "FALSE COLOUR": "假色",
+ "PEAKING LEVEL": "峰值强度",
+ "AUTO EXPOSURE": "自动曝光"
 }

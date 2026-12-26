@@ -100,6 +100,20 @@ class TuneStripGesturesTest {
         assertEquals(45f, quick.highlight.compression)
     }
 
+    @Test fun aTapOpensTheRulerWhoseScaleFollowsTheFinger() {
+        show()
+        compose.onNodeWithTag("tune_shadows").performClick()
+        compose.mainClock.advanceTimeBy(600)
+        compose.onNodeWithTag("tune_ruler").assertIsDisplayed()
+        // The scale moves with the finger, as ISO's: to the left brings higher values.
+        compose.onNodeWithTag("tune_ruler").performTouchInput { down(center); repeat(6) { moveBy(Offset(-12.dp.toPx(), 0f)) }; up() }
+        compose.waitForIdle()
+        assertTrue(quick.lookTune!!.shadows in 10f..20f, "shadows ${quick.lookTune!!.shadows}")
+        compose.onNodeWithTag("ruler_first").performClick()
+        compose.waitForIdle()
+        assertEquals(0f, quick.lookTune!!.shadows)
+    }
+
     @Test fun aSwipeDownOnAKeyClosesTheStrip() {
         show()
         compose.onNodeWithTag("tune_range").performTouchInput { down(center); repeat(8) { moveBy(Offset(0f, 12.dp.toPx())) }; up() }

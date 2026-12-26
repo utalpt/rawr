@@ -1499,7 +1499,7 @@
  "Scatter": "স্ক্যাটার",
  "Scatter amount": "স্ক্যাটার পরিমাণ",
  "Scatter size": "স্ক্যাটার সাইজ",
- "Scopes: waveform and vectorscope in the corner of the viewfinder. WAVE picks luma, RGB or parade.": "স্কোপ: ভিউফাইন্ডারের কোণায় ওয়েভফর্ম ও ভেক্টরস্কোপ। WAVE থেকে লুমা, RGB বা প্যারেড বেছে নেওয়া যায়।",
+ "Scopes: waveform and vectorscope in the corner of the viewfinder. WAVEFORM picks luma, RGB or parade.": "স্কোপ: ভিউফাইন্ডারের কোণায় ওয়েভফর্ম ও ভেক্টরস্কোপ। WAVEFORM থেকে লুমা, RGB বা প্যারেড বেছে নেওয়া যায়।",
  "Scrub horizontally or vertically for manual focus, right or up is farther. Long press to lock autofocus, double tap for continuous autofocus.": "ম্যানুয়াল ফোকাসের জন্য অনুভূমিক বা উল্লম্বভাবে টানুন, ডানে বা উপরে মানে আরও দূরে। অটোফোকাস লক করতে দীর্ঘক্ষণ চাপুন, কন্টিনিউয়াস অটোফোকাসের জন্য ডাবল ট্যাপ করুন।",
  "Search": "অনুসন্ধান",
  "Search settings": "সেটিংস অনুসন্ধান",
@@ -2896,8 +2896,12 @@
  "Closes the lens, then opens the next: the viewfinder stops for about 0.6 s": "লেন্সটি বন্ধ করে পরেরটি খোলে: ভিউফাইন্ডার প্রায় 0.6 সেকেন্ড থামে",
  "0.6x, 1x and Tele (Normal) share one camera, so the viewfinder and a recording go on through a switch. The other lenses still close and open": "0.6x, 1x এবং Tele (Normal) একটি ক্যামেরা ভাগ করে নেয়, তাই লেন্স পরিবর্তনের সময় ভিউফাইন্ডার ও রেকর্ডিং চলতে থাকে। অন্য লেন্সগুলো আগের মতোই বন্ধ হয়ে খোলে",
  "Digital zoom up to 28x on the lens in use: viewfinder, JPEG and HEVC / APV video. The DNG and RAW video stay the whole frame": "ব্যবহৃত লেন্সে 28x পর্যন্ত ডিজিটাল জুম: ভিউফাইন্ডার, JPEG এবং HEVC / APV ভিডিও। DNG ও RAW ভিডিও পুরো ফ্রেম থাকে",
- "Highlights: how blown-out areas are rebuilt. OFF; PROP spreads colour from around them; OPP works them out from the other colours. Tap to choose. With OPP, drag sideways to set how bright an area must be to count as blown out (1.00 is the sensor's limit); a double tap puts it back.": "হাইলাইট: পুড়ে যাওয়া অংশ কীভাবে পুনর্গঠিত হয়। OFF; PROP চারপাশের রং ছড়িয়ে দেয়; OPP অন্য রংগুলো থেকে হিসাব করে। বেছে নিতে ট্যাপ করুন। OPP-এ কতটা উজ্জ্বল হলে অংশটি পুড়ে যাওয়া ধরা হবে তা ঠিক করতে পাশে টানুন (1.00 হলো সেন্সরের সীমা); ডাবল-ট্যাপে আগের মান ফেরে।",
- "Compression: how softly rebuilt highlights roll off to white. Higher keeps more detail in them, but flatter. Drag sideways, or tap for the ruler; a double tap puts it back. Works with OPP.": "কম্প্রেশন: পুনর্গঠিত হাইলাইট কতটা নরমভাবে সাদায় মেশে। বেশি হলে বেশি ডিটেইল থাকে, তবে ছবি সমতল হয়। পাশে টানুন, বা রুলারের জন্য ট্যাপ করুন; ডাবল-ট্যাপে আগের মান ফেরে। OPP-এর সঙ্গে কাজ করে।",
+ "Highlights: how blown-out areas are rebuilt. OFF; PROPAGATION spreads colour from around them; OPPOSED works them out from the other colours. Tap to choose. With OPPOSED, drag sideways to set how bright an area must be to count as blown out (1.00 is the sensor's limit); a double tap puts it back.": "হাইলাইট: পুড়ে যাওয়া অংশ কীভাবে পুনর্গঠিত হয়। OFF; PROPAGATION চারপাশের রং ছড়িয়ে দেয়; OPPOSED অন্য রংগুলো থেকে হিসাব করে। বেছে নিতে ট্যাপ করুন। OPPOSED-এ কতটা উজ্জ্বল হলে অংশটি পুড়ে যাওয়া ধরা হবে তা ঠিক করতে পাশে টানুন (1.00 হলো সেন্সরের সীমা); ডাবল-ট্যাপে আগের মান ফেরে।",
+ "Compression: how softly rebuilt highlights roll off to white. Higher keeps more detail in them, but flatter. Drag sideways, or tap for the ruler; a double tap puts it back. Works with OPPOSED.": "কম্প্রেশন: পুনর্গঠিত হাইলাইট কতটা নরমভাবে সাদায় মেশে। বেশি হলে বেশি ডিটেইল থাকে, তবে ছবি সমতল হয়। পাশে টানুন, বা রুলারের জন্য ট্যাপ করুন; ডাবল-ট্যাপে আগের মান ফেরে। OPPOSED-এর সঙ্গে কাজ করে।",
  "Range: how many stops of light are kept before bright and dark areas are brought closer together. Lower shows more in skies and shade, but flatter. It is added to the look in use and does not change it. Drag sideways; a double tap goes back to the look's own.": "রেঞ্জ: উজ্জ্বল ও অন্ধকার অংশ কাছাকাছি আনার আগে কত স্টপ আলো রাখা হয়। কম হলে আকাশ ও ছায়ায় বেশি দেখা যায়, তবে ছবি সমতল হয়। ব্যবহৃত লুকের সঙ্গে যোগ হয়, লুক বদলায় না। পাশে টানুন; ডাবল-ট্যাপে লুকের নিজের মানে ফেরে।",
- "Shadows: lighter (+) or darker (-) dark areas. It is added to the look in use and does not change it. Drag sideways; a double tap goes back to the look's own.": "শ্যাডো: অন্ধকার অংশ আরও উজ্জ্বল (+) বা আরও অন্ধকার (-)। ব্যবহৃত লুকের সঙ্গে যোগ হয়, লুক বদলায় না। পাশে টানুন; ডাবল-ট্যাপে লুকের নিজের মানে ফেরে।"
+ "Shadows: lighter (+) or darker (-) dark areas. It is added to the look in use and does not change it. Drag sideways; a double tap goes back to the look's own.": "শ্যাডো: অন্ধকার অংশ আরও উজ্জ্বল (+) বা আরও অন্ধকার (-)। ব্যবহৃত লুকের সঙ্গে যোগ হয়, লুক বদলায় না। পাশে টানুন; ডাবল-ট্যাপে লুকের নিজের মানে ফেরে।",
+ "NOISE REDUCTION": "নয়েজ কমানো",
+ "FALSE COLOUR": "ফলস কালার",
+ "PEAKING LEVEL": "পিকিং মাত্রা",
+ "AUTO EXPOSURE": "অটো এক্সপোজার"
 }

@@ -172,7 +172,9 @@ internal fun StripTwoLineItem(
     valueText: String,
     valueColor: Color,
     labelText: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Rawr 17U fork: a long name rolls (marqueeIfLong) instead of ending in "…". */
+    rolls: Boolean = false
 ) {
     Column(
         modifier.padding(horizontal = 4.dp),
@@ -187,8 +189,10 @@ internal fun StripTwoLineItem(
             fontSize = 10.sp,
             lineHeight = 10.sp,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            style = ViewfinderTextStyle
+            overflow = if (rolls) TextOverflow.Clip else TextOverflow.Ellipsis,
+            softWrap = !rolls,
+            style = ViewfinderTextStyle,
+            modifier = if (rolls) Modifier.marqueeIfLong() else Modifier
         )
         Text(
             tr(labelText),
@@ -199,8 +203,10 @@ internal fun StripTwoLineItem(
             lineHeight = 8.sp,
             letterSpacing = .4.sp,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            style = ViewfinderTextStyle
+            overflow = if (rolls) TextOverflow.Clip else TextOverflow.Ellipsis,
+            softWrap = !rolls,
+            style = ViewfinderTextStyle,
+            modifier = if (rolls) Modifier.marqueeIfLong() else Modifier
         )
     }
 }

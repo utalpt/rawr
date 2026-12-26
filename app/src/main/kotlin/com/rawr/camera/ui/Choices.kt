@@ -163,7 +163,7 @@ internal fun scopeChoices(state: com.rawr.camera.model.CaptureUiState, dispatch:
  * them. They opened in the tray under it, which closed the sheet: the other options were gone.
  */
 internal class SheetList {
-    class Open(val title: String, val items: () -> List<ChoiceItem>)
+    class Open(val title: String, /** What a long press on any of them says. */ val help: String, val items: () -> List<ChoiceItem>)
     var open by androidx.compose.runtime.mutableStateOf<Open?>(null)
 }
 internal val LocalSheetList = androidx.compose.runtime.compositionLocalOf<SheetList?> { null }

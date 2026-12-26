@@ -316,7 +316,7 @@ internal fun CaptureViewfinder(
             // scope) moves up by their height.
             else if (PanelPlace.below) (viewfinderSize.height.toDp() - frameHeight).coerceAtLeast(0.dp) + 10.dp +
                 (if (DockLayout.rowActive && DockLayout.fnRow) CaptureDimens.TopBarHeight else 0.dp) +
-                (if (DockLayout.rowActive && SliderBar.spec != null) 48.dp else 0.dp) +
+                (if (DockLayout.rowActive && SliderBar.spec != null) 72.dp else 0.dp) +
                 (if (DockLayout.rowActive && DockTray.spec != null) DockTray.Height else 0.dp)
             else (viewfinderSize.height.toDp() - frameHeight).coerceAtLeast(0.dp) + bottomStackPx.toDp() + 6.dp
         }
@@ -335,7 +335,7 @@ internal fun CaptureViewfinder(
             // Dock, panel beside the picture: the NIGHT row along the picture's foot as held, laid out upright (its cells
             // stood one above the other on the picture's side); above what opens there (Fn row, tape, tray).
             val sideLift = (if (DockLayout.fnRow) CaptureDimens.TopBarHeight else 0.dp) +
-                (if (SliderBar.spec != null) 60.dp else 0.dp) + (if (DockTray.spec != null) DockTray.Height else 0.dp)
+                (if (SliderBar.spec != null) 76.dp else 0.dp) + (if (DockTray.spec != null) DockTray.Height else 0.dp)
             Box(Modifier.align(Alignment.TopCenter).then(if (slotFrame != null) Modifier.size(slotFrame) else Modifier.matchParentSize())) {
                 Box(Modifier.fillMaxSize().turnedPanel()) {
                     KeysOverPicture(true) { NightPanel(state.copy(orientation = Orientation.Portrait), dispatch,

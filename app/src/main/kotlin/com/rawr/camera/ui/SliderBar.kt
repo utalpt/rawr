@@ -107,6 +107,18 @@ internal fun SliderBarView(modifier: Modifier = Modifier, inPlace: Boolean = fal
         kotlinx.coroutines.delay(4_000)
         if (!SliderBar.dragging && SliderBar.spec?.tag == spec.tag) SliderBar.close()
     }
+    // Rawr 17U fork (Paulo, Dec 26): Studio and Minimal have one ruler, for ISO to focus and for the strip of a swipe up.
+    if (DockLayout.active && !inPlace) {
+        KeepsKeysClear(modifier) {
+            StripSheet(tag = "slider_bar_${spec.tag}", onClose = { SliderBar.close() }) {
+                Ruler(spec.autoLabel?.takeIf { spec.onAuto != null }, { SliderBar.touch(); spec.onAuto?.invoke() }) {
+                    SliderRuler(spec, it) { haptics.detent() }
+                }
+            }
+            RulerValue(spec.title, spec.labels.getOrNull(SliderBar.index).orEmpty(), lift = if (DockLayout.fnRow) CaptureDimens.TopBarHeight else 0.dp)
+        }
+        return
+    }
     val shape = CapturePalette.shape(14.dp)
     Row(
         (if (inPlace) {
@@ -195,7 +207,8 @@ private fun SliderRuler(spec: SliderBarSpec, modifier: Modifier, compact: Boolea
             )
         }
     ) {
-        Canvas(Modifier.fillMaxWidth().fillMaxHeight()) {
+        if (DockLayout.active && !compact) RulerScale(spec.labels, SliderBar.index, dragPx, spacingPx, labelEvery, spec.majors, null, Modifier.matchParentSize())
+        else Canvas(Modifier.fillMaxWidth().fillMaxHeight()) {
             val cx = size.width / 2f
             // In place of the lens row the bar is lower: the value itself is on its tile, so only the scale is drawn.
             val baseY = size.height * (if (compact) .52f else .70f)

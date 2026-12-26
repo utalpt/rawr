@@ -380,10 +380,10 @@ JPEG, saved beside them.
 
 What helps you judge the picture is in the **VIEW** sheet: swipe down on the top third of the picture, or Fn > VIEW:
 
-- **SCOPES:** WAVE (LUMA, RGB or PARADE) and VECTOR, as a small card over the picture, with lines at 0, 50 and 100% and
+- **SCOPES:** WAVEFORM (LUMA, RGB or PARADE) and VECTORSCOPE, as a small card over the picture, with lines at 0, 50 and 100% and
   clipping in red.
 - **MONITOR > PEAKING:** OFF, FOCUS (while you focus by hand) or ALWAYS (also in autofocus, to see what is in focus), and
-  how strong it is (PEAK LVL: LOW, NORMAL or HIGH).
+  how strong it is (PEAKING LEVEL: LOW, NORMAL or HIGH).
 - **Level meter** and **Light meter** (lux, EV, colour temperature, flicker): **Settings > Display & Control**.
 - A swipe down on the top third of the picture opens the **top sheet**: exposure mode, the frames per lens, and the
   monitoring and viewfinder panels.
@@ -392,14 +392,16 @@ What helps you judge the picture is in the **VIEW** sheet: swipe down on the top
 
 In Studio and Minimal, a **swipe up on the picture** opens a row with the values used most; a swipe down closes it.
 
-- **Drag sideways on a key** to change it at once: the row becomes a ruler until you lift the finger. The white dot is
-  the first value.
-- A **tap** opens the list (HL, SHARP), switches NR, or leaves the ruler open. A **double tap** goes back to the first
-  value. A **long press** explains the key.
-- **HL**: how blown-out highlights are rebuilt (OFF, PROP, OPP); with OPP, a drag sets where they start. **COMP**: how
-  softly they roll off to white (with OPP).
+- **Drag sideways on a key** to change it at once, the value large above it; to the right is more, as on the ISO and EV
+  keys.
+- A **tap** opens the list (HIGHLIGHTS, SHARPENING), switches NOISE REDUCTION, or opens the same ruler ISO, shutter, EV,
+  WB and focus have; the key at its left, or a **double tap** on the value's key, goes back to the first value. A
+  **long press** explains, on the keys, in the lists and on the ruler.
+- **HIGHLIGHTS**: how blown-out areas are rebuilt (OFF, PROPAGATION, OPPOSED); with OPPOSED, a drag sets where they
+  start. **COMPRESSION**: how softly they roll off to white (with OPPOSED).
 - **RANGE** and **SHADOWS**: added to the look in use, which does not change; they stay when you change the look.
-- **SHARP** and **NR**: sharpening and noise reduction.
+- **SHARPENING** and **NOISE REDUCTION**.
+- A name too long for its key rolls.
 - With **Fn > EDIT** on, the row shows too: hide its keys or drag them into another order.
 
 Next: [3. Settings, menu by menu](03-settings.md).
