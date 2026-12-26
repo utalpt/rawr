@@ -150,6 +150,8 @@ internal fun sanitizeSettingsValues(persisted: SettingsValues, defaults: Setting
             videoDefringeStrength = persisted.videoDefringeStrength.coerceIn(0f, 1f),
             videoDenoiseStrength = persisted.videoDenoiseStrength.coerceIn(0f, 8f),
             videoDenoiseDetail = persisted.videoDenoiseDetail.coerceIn(0f, 1.8f),
+            lookTrimRange = persisted.lookTrimRange.takeIf { it.isFinite() }?.coerceIn(-9f, 9f) ?: 0f,
+            lookTrimShadows = persisted.lookTrimShadows.takeIf { it.isFinite() }?.coerceIn(-200f, 200f) ?: 0f,
             photoHighlightThreshold = persisted.photoHighlightThreshold.coerceIn(0.5f, 2f),
             photoHighlightCompression = persisted.photoHighlightCompression.coerceIn(0f, 300f),
             videoHighlightThreshold = persisted.videoHighlightThreshold.coerceIn(0.5f, 2f),

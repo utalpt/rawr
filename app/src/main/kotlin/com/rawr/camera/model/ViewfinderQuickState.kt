@@ -47,6 +47,9 @@ data class DeviceAeQuickState(
 /** The look engine's Local tone on the capture screen: whether the look's Local tone runs. */
 data class LocalToneQuick(val on: Boolean)
 
+/** Rawr 17U fork, the strip of a swipe up: Range and Shadows in use beside the look's own. [range] null: not automatic. */
+data class LookTuneQuick(val range: Float?, val lookRange: Float, val shadows: Float, val lookShadows: Float)
+
 /** Capture-screen projection of the settings the elements and drawers edit, and of the user's arrangement. */
 data class ViewfinderQuickState(
     /** Every rawr AE setting; [RawrAeSettings.enabled] false means the camera's own AE runs. */
@@ -59,6 +62,8 @@ data class ViewfinderQuickState(
     val dynamicRange: com.rawr.camera.settings.model.AutoKeyExposure = com.rawr.camera.settings.model.AutoKeyExposure.Off,
     /** The look's Local tone while the look engine is on (it replaces [dynamicRange]); null otherwise. */
     val localTone: LocalToneQuick? = null,
+    /** Null where the look's Local tone does not run (off, LOG, or off in video). */
+    val lookTune: LookTuneQuick? = null,
     /** Photo only; null is off. */
     val captureSharpening: com.rawr.camera.settings.model.CaptureSharpeningLevel? = null,
     /** Photo or video denoise, whichever the current capture mode renders with. */
@@ -133,6 +138,10 @@ internal fun SettingsValues.toViewfinderQuickState(
         antiFlicker = antiFlicker,
         dynamicRange = if (isVideo) videoAutoKeyExposure else autoKeyExposure,
         localTone = if (lookEngineEnabled) LocalToneQuick(effectiveLook().localToneOn) else null,
+        lookTune = effectiveLookForMode().takeIf { lookEngineEnabled && it.localToneOn && !isLogActive }?.let { own ->
+            val used = withLookTrim().effectiveLook()
+            LookTuneQuick(used.localToneTarget.takeIf { own.localToneAuto }, own.localToneTarget, used.localToneShadows, own.localToneShadows)
+        },
         captureSharpening = photoCaptureSharpeningLevel.takeIf { photoCaptureSharpeningEnabled },
         denoise = if (isVideo) videoDenoiseEnabled else photoDenoise is com.rawr.camera.settings.model.DenoiseConfig.Wavelet,
         highlight = HighlightQuickState(

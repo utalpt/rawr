@@ -950,6 +950,12 @@ data class SettingsValues(
     val lookLibrary: LookLibrary = LookLibrary(),
     /** The library look [look] was taken from; [look] differing from it is a tweak ([isLookModified]). */
     val activeLookId: String? = null,
+    /**
+     * Rawr 17U fork, the strip of a swipe up (TuneStrip.kt): stops added to the Range and points added to the Shadows of
+     * whatever look is in use, for the viewfinder and new photos ([withLookTrim]); the look itself is not touched.
+     */
+    val lookTrimRange: Float = 0f,
+    val lookTrimShadows: Float = 0f,
     /** Rextone's reference pictures, the same for every look (local to this phone, see [LookReference]). */
     val rextoneReferences: List<LookReference> = emptyList(),
     val filmSimEnabled: Boolean = false,
@@ -1070,6 +1076,20 @@ data class SettingsValues(
     val isLogActive: Boolean get() = isVideo && videoLogEnabled
     /** The look engine's look: the stored one, or today's rendering migrated (LookSettings.migrate). */
     fun effectiveLook(): LookSettings = look ?: LookSettings.migrate(this)
+    /** The look with the strip's Range and Shadows in it, for the viewfinder and a new photo; taken once, the trim is then 0. */
+    fun withLookTrim(): SettingsValues {
+        if (!lookEngineEnabled || (lookTrimRange == 0f && lookTrimShadows == 0f)) return this
+        val l = effectiveLook()
+        return copy(look = l.copy(
+            localToneTarget = LookSettings.normaliseTarget(l.localToneTarget + lookTrimRange),
+            localToneShadows = (l.localToneShadows + lookTrimShadows).coerceIn(-100f, 100f)
+        ), lookTrimRange = 0f, lookTrimShadows = 0f)
+    }
+    /** The strip's Range and Shadows set to [value]: what it takes to get there from the look's own. */
+    fun withLookRange(value: Float): SettingsValues =
+        copy(lookTrimRange = LookSettings.normaliseTarget(value) - effectiveLook().localToneTarget)
+    fun withLookShadows(value: Float): SettingsValues =
+        copy(lookTrimShadows = value.coerceIn(-100f, 100f) - effectiveLook().localToneShadows)
     /** What renders in the current mode: in video a tool whose "Use in video" is off does not run. */
     fun effectiveLookForMode(): LookSettings = effectiveLookForMode(effectiveLook())
     /** [look] as it renders in the current mode. */

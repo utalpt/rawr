@@ -794,6 +794,8 @@ class CaptureViewModel(application: Application) : AndroidViewModel(application)
                 is CaptureQuickEvent.SetHighlightCompression -> event.value.coerceIn(0f, 300f).let {
                     if (video) c.copy(videoHighlightCompression = it) else c.copy(photoHighlightCompression = it)
                 }
+                is CaptureQuickEvent.SetLookRange -> c.withLookRange(event.value)
+                is CaptureQuickEvent.SetLookShadows -> c.withLookShadows(event.value)
                 is CaptureQuickEvent.SetMultiframeFrames -> c.editActiveMultiframeTuning {
                     it.withValue(MultiframeNumericParameter.MaxFrames, event.frames.coerceIn(1, 30).toFloat())
                 }

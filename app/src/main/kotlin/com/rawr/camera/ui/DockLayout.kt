@@ -188,6 +188,9 @@ object DockLayout {
     /** The VIEW sheet (ViewfinderQuickPanel) is open. The capture viewfinder keeps it. */
     val sheet = mutableStateOf(false)
 
+    /** What is in the sheet's place: the strip a swipe up on the picture opens (TuneStrip.kt), not VIEW. */
+    val sheetTune = mutableStateOf(false)
+
     /** The Fn row shows: the VIEW sheet takes its place while open (Paulo, Dec 25: three rows of keys over the picture). */
     val fnRow: Boolean get() = fnState.value && (!sheet.value || editState.value)
 
@@ -322,7 +325,7 @@ object DockLayout {
         }.apply()
     }
 
-    private val OrderRows = listOf("opt1", "opt2", "val", "lens")
+    private val OrderRows = listOf("opt1", "opt2", "val", "lens", "tune")
 
     // The first order where it differs from the code's (Paulo, Dec 7): in Video RES, CODEC, FPS, LOG, FORMAT, STAB.
     private val DefaultOrder = mapOf("video:opt1" to listOf("res", "codec", "fps", "log", "aspect", "stab"))

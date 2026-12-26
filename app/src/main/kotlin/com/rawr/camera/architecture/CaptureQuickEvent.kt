@@ -35,6 +35,9 @@ sealed interface CaptureQuickEvent {
     data class SetHighlightMode(val mode: HighlightQuickMode) : CaptureQuickEvent
     data class SetHighlightThreshold(val value: Float) : CaptureQuickEvent
     data class SetHighlightCompression(val value: Float) : CaptureQuickEvent
+    /** Rawr 17U fork, the strip of a swipe up: the Range and Shadows wanted; kept as a difference from the look's own. */
+    data class SetLookRange(val value: Float) : CaptureQuickEvent
+    data class SetLookShadows(val value: Float) : CaptureQuickEvent
     /** Frames for the lens in use (its own multiframe tuning when it has one, else the shared one). */
     data class SetMultiframeFrames(val frames: Int) : CaptureQuickEvent
     data object ToggleOwnMultiframe : CaptureQuickEvent

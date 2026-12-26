@@ -146,6 +146,7 @@ internal fun CaptureViewfinder(
         val latestZoom by rememberUpdatedState(digitalZoom)
         val latestLens by rememberUpdatedState(state.selectedLensId)
         var quickPanelOpen by DockLayout.sheet
+        var tuneOpen by DockLayout.sheetTune  // the sheet's place holds the strip of a swipe up (TuneStrip.kt)
         androidx.compose.runtime.DisposableEffect(Unit) { onDispose { DockLayout.sheet.value = false } }
         // Dock layout: one thing at a time over the picture's foot (DockLayout.claim).
         androidx.compose.runtime.LaunchedEffect(quickPanelOpen) { if (quickPanelOpen) DockLayout.claim("view") }
@@ -166,15 +167,27 @@ internal fun CaptureViewfinder(
         // The eye button: open the sheet on MONITOR (or close it if MONITOR is showing), then clear the flag.
         LaunchedEffect(state.monitorPanelOpen) {
             if (state.monitorPanelOpen) {
-                if (quickPanelOpen && sheetTab == QuickSheetTab.Monitor) {
+                if (quickPanelOpen && !tuneOpen && sheetTab == QuickSheetTab.Monitor) {
                     quickPanelOpen = false
                 } else {
+                    tuneOpen = false
                     sheetTab = QuickSheetTab.Monitor
                     quickPanelOpen = true
                 }
                 dispatch(ToggleMonitorPanel)
             }
         }
+        // The strip of a swipe up: with EDIT on it shows too, so its keys can be hidden and moved as the others.
+        val editingRows = DockLayout.editing && DockLayout.active
+        LaunchedEffect(editingRows) {
+            if (editingRows) {
+                tuneOpen = true
+                quickPanelOpen = true
+            } else if (tuneOpen) quickPanelOpen = false
+        }
+        val tuneNight by com.rawr.camera.night.NightSettings.modeOn.collectAsState()
+        val tuneAllowed by rememberUpdatedState(DockLayout.active && !quick.locked && !nightRunAtShutter(state.captureLayout) &&
+            TuneIds.any { !DockLayout.isHidden(DockLayout.modeKey(quick.isVideo, tuneNight), it) })
         Box(
             Modifier
                 .matchParentSize()
@@ -214,19 +227,29 @@ internal fun CaptureViewfinder(
                             val landscape = state.orientation == Orientation.Landscape
                             var travel = 0f
                             var fromTop = false
+                            var acted = false  // one swipe does one thing
                             val onStart = { start: Offset ->
                                 travel = 0f
+                                acted = false
                                 fromTop = if (landscape) start.x > size.width * 2f / 3f else start.y < size.height / 3f
                             }
                             val onDrag = { change: androidx.compose.ui.input.pointer.PointerInputChange, d: Float ->
                                     travel += d
-                                    if (fromTop && travel > openSwipePx && !quickPanelOpen) {
+                                    val before = acted
+                                    if (acted) Unit
+                                    // The strip closes the way it came: down.
+                                    else if (quickPanelOpen && tuneOpen) { if (travel > swipePx) { quickPanelOpen = false; acted = true } }
+                                    else if (quickPanelOpen) { if (travel < -swipePx) { quickPanelOpen = false; acted = true } }
+                                    else if (fromTop && travel > openSwipePx) {
+                                        tuneOpen = false
                                         quickPanelOpen = true
-                                        haptics.selection()
-                                    } else if (travel < -swipePx && quickPanelOpen) {
-                                        quickPanelOpen = false
-                                        haptics.selection()
+                                        acted = true
+                                    } else if (travel < -openSwipePx && tuneAllowed) {
+                                        tuneOpen = true
+                                        quickPanelOpen = true
+                                        acted = true
                                     }
+                                    if (acted && !before) haptics.selection()
                                     change.consume()
                             }
                             if (landscape) {
@@ -569,7 +592,16 @@ internal fun CaptureViewfinder(
                     ((slotFrame?.height ?: with(density) { viewfinderSize.height.toDp() }) - 12.dp).coerceAtLeast(320.dp)
                 else if (state.orientation == Orientation.Landscape) 320.dp
                 else (frameWidth - 12.dp).coerceAtLeast(200.dp)
-                KeysOverPicture(true) { ViewfinderQuickPanel(
+                // Measured after the turn: in landscape its height on screen is the sheet's width.
+                val sheetModifier = Modifier.onSizeChanged { sheetHeightPx = it.height }
+                    .uprightPanelInLandscape(state.orientation)
+                    // Dock, held sideways: the picture's width as held is more than the frame's width on screen,
+                    // which capped the sheet there (it took about half the picture); it starts at the picture's edge
+                    // as held and runs past that width (centred, it spilled over the options column).
+                    .then(if (DockLayout.side && state.orientation == Orientation.Landscape) Modifier.wrapContentWidth(Alignment.Start, unbounded = true).width(sheetWidth)
+                        else Modifier.width(sheetWidth))
+                KeysOverPicture(true) { if (tuneOpen) TuneStrip(quick, onQuickEvent, { quickPanelOpen = false }, sheetModifier)
+                else ViewfinderQuickPanel(
                     quick = quick,
                     spotActive = state.spotAe.active,
                     onEvent = onQuickEvent,
@@ -578,14 +610,7 @@ internal fun CaptureViewfinder(
                     tab = sheetTab,
                     onTab = { sheetTab = it },
                     onClose = { quickPanelOpen = false },
-                    // Measured after the turn: in landscape its height on screen is the sheet's width.
-                    modifier = Modifier.onSizeChanged { sheetHeightPx = it.height }
-                        .uprightPanelInLandscape(state.orientation)
-                        // Dock, held sideways: the picture's width as held is more than the frame's width on screen,
-                        // which capped the sheet there (it took about half the picture); it starts at the picture's edge
-                        // as held and runs past that width (centred, it spilled over the options column).
-                        .then(if (DockLayout.side && state.orientation == Orientation.Landscape) Modifier.wrapContentWidth(Alignment.Start, unbounded = true).width(sheetWidth)
-                            else Modifier.width(sheetWidth))
+                    modifier = sheetModifier
                 ) }
             }
             if (quick.lightMeterEnabled && !(quickPanelOpen && !popupOpen)) {

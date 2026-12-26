@@ -255,7 +255,7 @@ private fun RailChip(
     }
 }
 
-private fun HighlightQuickMode.railLabel(): String = when (this) {
+internal fun HighlightQuickMode.railLabel(): String = when (this) {
     HighlightQuickMode.Off -> "OFF"
     HighlightQuickMode.Propagation -> "PROP"
     HighlightQuickMode.Opposed -> "OPP"
@@ -264,7 +264,7 @@ private fun HighlightQuickMode.railLabel(): String = when (this) {
 /** Short enough for a 56dp chip at 10sp. */
 private fun RawrMaxShutter.railLabel(): String = if (this == RawrMaxShutter.Auto) "AUTO" else label
 
-private fun CaptureSharpeningLevel.railLabel(): String = when (this) {
+internal fun CaptureSharpeningLevel.railLabel(): String = when (this) {
     CaptureSharpeningLevel.Low -> "LOW"
     CaptureSharpeningLevel.Medium -> "MED"
     CaptureSharpeningLevel.Sharp -> "SHARP"
@@ -331,6 +331,8 @@ internal fun ViewfinderQuickPanel(
     val nightOn by com.rawr.camera.night.NightSettings.modeOn.collectAsState()
     val meterKey = DockLayout.hasKey("meter", quick.isVideo, nightOn)
     val tabs = QuickSheetTab.entries.filter {
+        // HIGHL and DETAIL are in the strip a swipe up opens (TuneStrip.kt), in one place only.
+        ((it != QuickSheetTab.Highlights && it != QuickSheetTab.Detail) || !DockLayout.active) &&
         (it != QuickSheetTab.Lens || !quick.isVideo) && (it != QuickSheetTab.Vf || quick.eyeControls)
     }
     val shown = if (tab in tabs) tab else tabs.first()
@@ -506,15 +508,7 @@ internal fun ViewfinderQuickPanel(
                                 tag = "quick_panel_sharpening",
                                 width = chipWidth,
                                 help = HELP_SHARP,
-                                choices = {
-                                    listOf(ChoiceItem("OFF", "", !quick.sharpeningEnabled, "sharpening_off") {
-                                        onEvent(CaptureQuickEvent.SetSharpening(false, quick.sharpeningLevel))
-                                    }) + CaptureSharpeningLevel.entries.map { l ->
-                                        ChoiceItem(l.railLabel(), "", quick.sharpeningEnabled && l == quick.sharpeningLevel, "sharpening_${l.name}") {
-                                            onEvent(CaptureQuickEvent.SetSharpening(true, l))
-                                        }
-                                    }
-                                }
+                                choices = { sharpeningChoices(quick, onEvent) }
                             ) {}
                         }
                         RailChip(
@@ -711,7 +705,7 @@ internal fun ViewfinderQuickPanel(
 
 /** The open list of a chip: back, then its values; a pick goes back to the chips. */
 @Composable
-private fun SheetListRow(open: SheetList.Open, gap: Dp, onBack: () -> Unit) {
+internal fun SheetListRow(open: SheetList.Open, gap: Dp, onBack: () -> Unit) {
     val haptics = LocalCaptureHaptics.current
     val items = open.items()
     val scrolls = items.size > 5
@@ -928,9 +922,9 @@ private const val HELP_RESET =
 private const val HELP_SHUT =
     "Shutter: the slowest shutter Rawr AE picks before raising ISO. AUTO uses 1/15 s (OIS keeps it sharp); " +
         "faster limits freeze motion at higher ISO. Needs Rawr AE."
-private const val HELP_SHARP =
+internal const val HELP_SHARP =
     "Sharpening: capture sharpening applied to photos (JPEG). OFF, LOW, MED, SHARP or MAX; tap to choose."
-private const val HELP_NR =
+internal const val HELP_NR =
     "Noise reduction: wavelet denoise for the current mode (photo or video). Strength and detail are in Settings."
 private const val HELP_OWN_LOOK =
     "Own look: ON keeps a separate profile, tone, AgX choice and film look for this lens (it starts from the " +

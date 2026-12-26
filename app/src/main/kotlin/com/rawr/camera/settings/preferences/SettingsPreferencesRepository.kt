@@ -727,6 +727,8 @@ class SettingsPreferencesRepository(context: Context, private val defaults: Sett
             videoDistortionCorrectionEnabled = p[Keys.videoDistortionCorrection] ?: d.videoDistortionCorrectionEnabled,
             photoHighlightEnabled = p[Keys.photoHighlightEnabled] ?: p[Keys.highlightReconstruction] ?: d.photoHighlightEnabled,
             photoHighlightMethod = (p[Keys.photoHighlightMethod] ?: p[Keys.highlightMethod] ?: d.photoHighlightMethod).coerceIn(0, 1),
+            lookTrimRange = p[Keys.lookTrimRange] ?: d.lookTrimRange,
+            lookTrimShadows = p[Keys.lookTrimShadows] ?: d.lookTrimShadows,
             photoHighlightThreshold = (p[Keys.photoHighlightThreshold] ?: p[Keys.highlightThreshold] ?: d.photoHighlightThreshold).coerceIn(0.5f, 2f),
             photoHighlightCompression = (p[Keys.photoHighlightCompression] ?: p[Keys.highlightCompression] ?: d.photoHighlightCompression).coerceIn(0f, 300f),
             videoHighlightEnabled = p[Keys.videoHighlightEnabled] ?: d.videoHighlightEnabled,
@@ -1004,6 +1006,8 @@ class SettingsPreferencesRepository(context: Context, private val defaults: Sett
         p[Keys.photoHighlightEnabled] = v.photoHighlightEnabled
         p[Keys.photoHighlightMethod] = v.photoHighlightMethod
         p[Keys.photoHighlightThreshold] = v.photoHighlightThreshold
+        p[Keys.lookTrimRange] = v.lookTrimRange
+        p[Keys.lookTrimShadows] = v.lookTrimShadows
         p[Keys.photoHighlightCompression] = v.photoHighlightCompression
         p[Keys.videoHighlightEnabled] = v.videoHighlightEnabled
         p[Keys.videoHighlightMethod] = v.videoHighlightMethod
@@ -1432,6 +1436,8 @@ class SettingsPreferencesRepository(context: Context, private val defaults: Sett
         val videoDistortionCorrection = booleanPreferencesKey("video_distortion_correction")
         val photoHighlightEnabled = booleanPreferencesKey("photo_highlight_enabled")
         val photoHighlightMethod = intPreferencesKey("photo_highlight_method")
+        val lookTrimRange = floatPreferencesKey("look_trim_range")
+        val lookTrimShadows = floatPreferencesKey("look_trim_shadows")
         val photoHighlightThreshold = floatPreferencesKey("photo_highlight_threshold")
         val photoHighlightCompression = floatPreferencesKey("photo_highlight_compression")
         val videoHighlightEnabled = booleanPreferencesKey("video_highlight_enabled")

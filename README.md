@@ -338,6 +338,9 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   a swipe down from the top third or the eye button opens it, and the scopes move out of its way (portrait and
   landscape). Exposure row with tap-to-set slider bar, RESET (which also puts MTR back to Matrix and SHUT to Auto)
   and UNDO; a double tap on MTR or SHUT resets that one; camera controls persist across restarts.
+- **Quick adjustments, a swipe up on the picture** (Studio and Minimal): one row whose keys are sliders - highlight
+  reconstruction and its threshold, compression, the look's Range and Shadows (added on top, the look is not changed),
+  sharpening and noise reduction; a ruler while dragging, a double tap to reset, EDIT to hide or reorder.
 - AgX quick card with advanced grids, long-press help on controls; a dot marks a changed value on the film,
   AgX and tone cards.
 - **Multi-lens camera** (just for fun, 17 Ultra): the MULTI button at the end of the photo lens bar (hidden by default: Fn > EDIT shows it) shows the 0.6x, 1x

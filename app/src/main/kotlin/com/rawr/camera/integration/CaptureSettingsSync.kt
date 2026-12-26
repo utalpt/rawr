@@ -57,7 +57,7 @@ internal class CaptureSettingsSync(
             // The look engine's look: "before" is the saved look the tweaks came from.
             if (settings.lookEngineEnabled) {
                 val shown = if (active) settings.activeSavedLook()?.look?.let { settings.effectiveLookForMode(it) } else null
-                (shown ?: settings.effectiveLookForMode()).let { previewCoordinator.setLook(it.toControls(), it.lookLutId.orEmpty()) }
+                (shown ?: settings.withLookTrim().effectiveLookForMode()).let { previewCoordinator.setLook(it.toControls(), it.lookLutId.orEmpty()) }
             }
             if (active) {
                 LiveTonemapState.values.value?.let { live ->
@@ -196,7 +196,7 @@ internal class CaptureSettingsSync(
         }) { previewCoordinator.setHdrPlusHeadroomMaxEv(it) }
         syncSetting({ it.persistentEngineEnabled }) { previewCoordinator.setPersistentEngineEnabled(it) }
         // The look first, so enabling the engine builds it with the current look (native keeps it while off).
-        syncSetting({ it.effectiveLookForMode().let { l -> l.toControls().toList() to l.lookLutId.orEmpty() } }) { (controls, id) ->
+        syncSetting({ it.withLookTrim().effectiveLookForMode().let { l -> l.toControls().toList() to l.lookLutId.orEmpty() } }) { (controls, id) ->
             previewCoordinator.setLook(controls.toFloatArray(), id)
         }
         syncSetting({ it.lookEngineEnabled }) { previewCoordinator.setLookEngineEnabled(it) }
