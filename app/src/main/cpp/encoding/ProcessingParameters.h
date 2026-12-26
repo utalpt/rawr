@@ -56,6 +56,15 @@ struct ToneParameters {
 inline std::string highlightMethodLabel(std::uint32_t method) {
     return method == 1u ? "Inpaint Opposed" : "color propagation";
 }
+// Rawr 17U fork: with the two values only Inpaint Opposed uses, one drag away on the screen: "Inpaint Opposed, threshold
+// 1.00, compression 45".
+inline std::string highlightMethodLabel(std::uint32_t method, float threshold, float compression) {
+    if (method != 1u) return highlightMethodLabel(method);
+    std::ostringstream out;
+    out << highlightMethodLabel(method) << ", threshold " << std::fixed << std::setprecision(2) << threshold
+        << ", compression " << std::setprecision(0) << compression;
+    return out.str();
+}
 
 inline std::string formatOutputParameters(const OutputParameters& output) {
     std::ostringstream out;

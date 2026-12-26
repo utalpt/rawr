@@ -49,7 +49,7 @@ inline OutputParameters outputParametersFrom(const develop::DevelopSettings& dev
     out.captureSharpenFineDetail = develop.captureSharpenFineDetail;
     out.lscEnabled = develop.lensShadingCorrectionEnabled;
     out.highlightReconstructionEnabled = develop.highlightReconstructionEnabled;
-    out.highlightMethodLabel = highlightMethodLabel(develop.highlightReconstructionMethod);
+    out.highlightMethodLabel = highlightMethodLabel(develop.highlightReconstructionMethod, develop.highlightThreshold, develop.highlightCompression);
     out.jpegQuality = jpegQuality;
     out.subsampling = subsamplingLabel(subsampling);
     out.colorProfile = colorProfile.empty() ? "RAWR NTRL" : colorProfile;

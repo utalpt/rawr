@@ -373,7 +373,8 @@ void MfsrCaptureJob::runStages(Published& published) {
     outputInfo.lscEnabled = mergedJpeg.develop.lensShadingCorrectionEnabled;
     outputInfo.highlightReconstructionEnabled = mergedJpeg.develop.highlightReconstructionEnabled;
     outputInfo.highlightMethodLabel =
-        rawrcam::encoding::highlightMethodLabel(mergedJpeg.develop.highlightReconstructionMethod);
+        rawrcam::encoding::highlightMethodLabel(mergedJpeg.develop.highlightReconstructionMethod,
+                                                 mergedJpeg.develop.highlightThreshold, mergedJpeg.develop.highlightCompression);
     outputInfo.jpegQuality = mergedJpeg.output.quality;
     outputInfo.subsampling = rawrcam::encoding::jpeg::subsamplingLabel(mergedJpeg.output.subsampling);
     outputInfo.colorProfile = mergedJpeg.output.rendererDisplayName;
