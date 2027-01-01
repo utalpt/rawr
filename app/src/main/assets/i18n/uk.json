@@ -2613,5 +2613,6 @@
  "SAVE JPG": "ЗБЕРЕГТИ JPG",
  "Hold one to select": "Утримуйте, щоб вибрати",
  "Delete the selected files?": "Видалити вибрані файли?",
- "could not be deleted": "не вдалося видалити"
+ "could not be deleted": "не вдалося видалити",
+ "Delete this burst?": "Видалити цю серію?"
 }

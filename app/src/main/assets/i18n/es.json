@@ -2613,5 +2613,6 @@
  "SAVE JPG": "GUARDAR JPG",
  "Hold one to select": "Mantén uno para seleccionar",
  "Delete the selected files?": "¿Borrar los archivos seleccionados?",
- "could not be deleted": "sin borrar"
+ "could not be deleted": "sin borrar",
+ "Delete this burst?": "¿Borrar esta ráfaga?"
 }

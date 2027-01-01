@@ -376,16 +376,13 @@ class BurstViewerActivity : ComponentActivity() {
 
     private fun deleteBurst() {
         val current = open ?: return
-        // A RAW video is a recording, not a set of test frames: ask first.
-        if (isVideo(current.clip)) {
-            android.app.AlertDialog.Builder(this)
-                .setMessage(tr("Delete this RAW video?"))
-                .setPositiveButton(tr("DELETE VIDEO")) { _, _ -> deleteNow(current) }
-                .setNegativeButton(tr("BACK"), null)
-                .show()
-            return
-        }
-        deleteNow(current)
+        // Asked once (Paulo, Jan 1): the key stands in the row of the one that goes to the next burst.
+        android.app.AlertDialog.Builder(this)
+            .setMessage(tr(if (isVideo(current.clip)) "Delete this RAW video?" else "Delete this burst?") + "\n" +
+                "%.0f MB".format(java.util.Locale.ROOT, current.clip.bytes / 1e6))
+            .setPositiveButton(tr("DELETE")) { _, _ -> deleteNow(current) }
+            .setNegativeButton(tr("BACK"), null)
+            .show()
     }
 
     private fun deleteNow(current: Open) {

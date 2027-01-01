@@ -2945,5 +2945,6 @@
  "SAVE JPG": "保存 JPG",
  "Hold one to select": "长按选择",
  "Delete the selected files?": "删除所选文件?",
- "could not be deleted": "未能删除"
+ "could not be deleted": "未能删除",
+ "Delete this burst?": "删除这组连拍?"
 }

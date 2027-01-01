@@ -2613,5 +2613,6 @@
  "SAVE JPG": "JPG SICHERN",
  "Hold one to select": "Zum Auswählen halten",
  "Delete the selected files?": "Ausgewählte Dateien löschen?",
- "could not be deleted": "nicht gelöscht"
+ "could not be deleted": "nicht gelöscht",
+ "Delete this burst?": "Diese Serie löschen?"
 }
