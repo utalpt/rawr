@@ -87,6 +87,8 @@ class RawVideoRecorder(private val context: Context, private val preview: RawPre
                 header.put("fps", (chosen / burstEvery.coerceAtLeast(1)).coerceAtLeast(1))
                 header.put("burstFrames", burstFrames)
                 if (burstIntervalMs > 0) header.put("burstIntervalMs", burstIntervalMs)
+                // Where the tele's optics stand (3.2 = 75 mm to 4.3 = 100 mm): the camera reports 75 mm always (burst/BurstJpeg).
+                if (carriesZoom(snapshot) && preview.opticalZoomCode > 0.0) header.put("teleZoomCode", preview.opticalZoomCode)
             }
             // The largest frame: 16 bits per pixel (a RAW10 stream needs less). The recorded area: RawVideoArea.
             val area = RawVideoArea.of(snapshot, chosen)
@@ -118,6 +120,13 @@ class RawVideoRecorder(private val context: Context, private val preview: RawPre
             uri = null
             throw error
         }
+    }
+
+    /** The lens in use moves the tele's optics: its optical group ends in their position (model/TeleOpticalZoom.lensCode). */
+    private fun carriesZoom(snapshot: JSONObject): Boolean {
+        val lenses = snapshot.optJSONArray("profileLenses") ?: return false
+        val id = snapshot.optString("lensId")
+        return (0 until lenses.length()).mapNotNull { lenses.optJSONObject(it) }.any { it.optString("id") == id && ":z" in it.optString("group") }
     }
 
     private fun header(snapshot: JSONObject, fps: Int, rotation: Int, mode: String, aspect: String, wallMs: Long) =

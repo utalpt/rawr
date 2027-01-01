@@ -101,6 +101,8 @@ class BurstViewerActivity : ComponentActivity() {
     private val asked = HashSet<Int>()
     // The list: names chosen to be deleted together; empty: none, a tap opens.
     private var chosen by mutableStateOf<Set<String>>(emptySet())
+    private class Question(val text: String, val yes: () -> Unit)
+    private var question by mutableStateOf<Question?>(null)
     // The list stays where it was while a burst is open (Paulo, Jan 1); [last] is the one seen last, outlined in it.
     private val list = LazyListState()
     private var last by mutableStateOf("")
@@ -187,7 +189,7 @@ class BurstViewerActivity : ComponentActivity() {
                 val handle = openHandle(clip) ?: return@runCatching null
                 val header = JSONObject(RawVideoConvertNative.nativeInfo(handle.first)).optJSONObject("header") ?: JSONObject()
                 BurstJpeg.still(this, header, clip.name).let {
-                    RawVideoConvertNative.nativeStill(handle.first, it.focal35, it.startedUnixMs, it.offsetMinutes)
+                    RawVideoConvertNative.nativeStill(handle.first, it.focal35, it.startedUnixMs, it.offsetMinutes, it.teleMm)
                 }
                 Open(clip, handle.first, handle.second, header.optInt("rotationDegrees"), header.optInt("fps", 30))
             }.getOrNull()
@@ -391,12 +393,8 @@ class BurstViewerActivity : ComponentActivity() {
     private fun deleteBurst() {
         val current = open ?: return
         // Asked once (Paulo, Jan 1): the key stands in the row of the one that goes to the next burst.
-        android.app.AlertDialog.Builder(this)
-            .setMessage(tr(if (isVideo(current.clip)) "Delete this RAW video?" else "Delete this burst?") + "\n" +
-                "%.0f MB".format(java.util.Locale.ROOT, current.clip.bytes / 1e6))
-            .setPositiveButton(tr("DELETE")) { _, _ -> deleteNow(current) }
-            .setNegativeButton(tr("BACK"), null)
-            .show()
+        question = Question(tr(if (isVideo(current.clip)) "Delete this RAW video?" else "Delete this burst?") + "\n" +
+            "%.0f MB".format(java.util.Locale.ROOT, current.clip.bytes / 1e6)) { deleteNow(current) }
     }
 
     private fun deleteNow(current: Open) {
@@ -414,24 +412,20 @@ class BurstViewerActivity : ComponentActivity() {
         val going = clips.filter { it.name in chosen }
         if (going.isEmpty()) return
         val videos = going.count { isVideo(it) }
-        android.app.AlertDialog.Builder(this)
-            .setMessage(tr("Delete the selected files?") + "\n" + sizeOf(going) +
-                if (videos > 0) " · $videos ${tr("RAW VIDEO")}" else "")
-            .setPositiveButton(tr("DELETE")) { _, _ ->
-                chosen = emptySet()
-                worker.execute {
-                    val left = going.count { clip ->
-                        runCatching { contentResolver.delete(clip.uri, null, null) }.getOrDefault(0) <= 0
-                    }
-                    android.util.Log.i("RawrBurst", "BURST_DELETED_MANY files=${going.size} left=$left")
-                    if (left > 0) runOnUiThread {
-                        Toast.makeText(this, "$left ${tr("could not be deleted")}", Toast.LENGTH_LONG).show()
-                    }
-                    refresh()
+        question = Question(tr("Delete the selected files?") + "\n" + sizeOf(going) +
+            if (videos > 0) " · $videos ${tr("RAW VIDEO")}" else "") {
+            chosen = emptySet()
+            worker.execute {
+                val left = going.count { clip ->
+                    runCatching { contentResolver.delete(clip.uri, null, null) }.getOrDefault(0) <= 0
                 }
+                android.util.Log.i("RawrBurst", "BURST_DELETED_MANY files=${going.size} left=$left")
+                if (left > 0) runOnUiThread {
+                    Toast.makeText(this, "$left ${tr("could not be deleted")}", Toast.LENGTH_LONG).show()
+                }
+                refresh()
             }
-            .setNegativeButton(tr("BACK"), null)
-            .show()
+        }
     }
 
     private fun sizeOf(files: List<RawVideoConversion.Clip>): String {
@@ -451,6 +445,22 @@ class BurstViewerActivity : ComponentActivity() {
             told = jpegs.done
             Toast.makeText(this@BurstViewerActivity, if (jpegs.error.isEmpty()) tr("Saved to DCIM/Camera") + ": ${jpegs.name}"
                 else tr("Could not save") + ": ${jpegs.error}", Toast.LENGTH_LONG).show()
+        }
+        question?.let { asked ->
+            androidx.compose.ui.window.Dialog(onDismissRequest = { question = null }) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(CaptureColors.Background)
+                    .border(1.dp, Color.White.copy(alpha = .12f), RoundedCornerShape(18.dp)).padding(18.dp)) {
+                    Text(asked.text, color = Color.White, fontSize = 15.sp, lineHeight = 22.sp)
+                    Spacer(Modifier.height(18.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Key(Modifier.weight(1f), label = "BACK") { question = null }
+                        Key(Modifier.weight(1f), BurstIcons.Delete, "DELETE") {
+                            question = null
+                            asked.yes()
+                        }
+                    }
+                }
+            }
         }
         BackHandler(enabled = current != null || chosen.isNotEmpty()) { if (current != null) closeBurst() else chosen = emptySet() }
         Column(Modifier.fillMaxSize().background(CaptureColors.Background).systemBarsPadding().padding(12.dp)) {

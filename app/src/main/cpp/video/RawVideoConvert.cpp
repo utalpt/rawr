@@ -792,9 +792,9 @@ bool RawVideoConverter::writeDng(size_t index, int outFd, bool compressed, std::
     const auto& c = kCfa[std::clamp(p.cfa, 0, 3)];
     t.bytes(33422, {c[0], c[1], c[2], c[3]});
     if (exposureNs > 0) t.rationals(33434, false, {double(exposureNs) / 1e9}, 1000000000);
-    if (p.aperture > 0) t.rationals(33437, false, {p.aperture}, 100);
+    if (const double f = still_.fNumber > 0 ? still_.fNumber : p.aperture; f > 0) t.rationals(33437, false, {f}, 100);
     if (iso > 0) t.shorts(34855, {uint32_t(std::min(iso, 65535))});
-    if (p.focalLengthMm > 0) t.rationals(37386, false, {p.focalLengthMm}, 1000);
+    if (const double mm = still_.focalMm > 0 ? still_.focalMm : p.focalLengthMm; mm > 0) t.rationals(37386, false, {mm}, 1000);
     if (still_.startedUnixMs > 0) {
         const int64_t unixMs = still_.startedUnixMs + (f.ts - frames_.front().ts) / 1'000'000;
         const std::time_t local = std::time_t(unixMs / 1000 + int64_t(still_.offsetMinutes) * 60);

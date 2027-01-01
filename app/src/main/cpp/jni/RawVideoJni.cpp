@@ -61,6 +61,7 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_rawr_camera_video_RawVideoNative_n
 #include <cmath>
 #include <cstdio>
 
+#include "encoding/LensMetadata.h"
 #include "video/RawVideoConvert.h"
 
 namespace {
@@ -158,8 +159,14 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_rawr_camera_video_RawVideoConvertN
 
 // Rawr 17U fork, burst viewer: what a frame saved as a photo says besides (RawVideoConverter::Still).
 extern "C" JNIEXPORT void JNICALL Java_com_rawr_camera_video_RawVideoConvertNative_nativeStill(
-    JNIEnv*, jclass, jlong handle, jint focal35, jlong startedUnixMs, jint offsetMinutes) {
-    converter(handle)->setStill({int(focal35), int64_t(startedUnixMs), int(offsetMinutes)});
+    JNIEnv*, jclass, jlong handle, jint focal35, jlong startedUnixMs, jint offsetMinutes, jdouble teleMm) {
+    rawrcam::video::RawVideoConverter::Still still{int(focal35), int64_t(startedUnixMs), int(offsetMinutes)};
+    if (teleMm > 0) {
+        const auto tele = rawrcam::encoding::teleZoomExif(teleMm);  // as the photos' (NativeCameraController)
+        still.focalMm = tele.focalMm;
+        still.fNumber = tele.fNumber;
+    }
+    converter(handle)->setStill(still);
 }
 
 extern "C" JNIEXPORT jstring JNICALL Java_com_rawr_camera_video_RawVideoConvertNative_nativeDng(

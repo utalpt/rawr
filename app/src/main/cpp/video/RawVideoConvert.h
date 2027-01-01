@@ -57,6 +57,7 @@ class RawVideoConverter final {
         int focal35 = 0;
         int64_t startedUnixMs = 0;  // the first frame
         int offsetMinutes = 0;      // local time
+        double focalMm = 0, fNumber = 0;  // the lens as it stood (the 17 Ultra's tele); 0: as the recording's header says
     };
     void setStill(const Still& still) { still_ = still; }
     /** DNGs in the sequence (frames plus fills). */

@@ -853,7 +853,13 @@ class RawPreviewCoordinator(application: Application) : AutoCloseable {
     fun setManualSensitivity(sensitivity: Int) = postNative { native.setManualSensitivity(nativeHandle, sensitivity) }
 
     /** Rawr 17U fork: the tele's optical zoom position; see NativePreviewEngine.setOpticalZoomCode. */
-    fun setOpticalZoomCode(code: Double) = postNative { native.setOpticalZoomCode(nativeHandle, code) }
+    fun setOpticalZoomCode(code: Double) {
+        opticalZoomCode = code
+        postNative { native.setOpticalZoomCode(nativeHandle, code) }
+    }
+    /** The last one sent, for a burst's file (video/RawVideoRecorder); 0: none yet. */
+    @Volatile var opticalZoomCode: Double = 0.0
+        private set
 
     fun setExposureCompensationSteps(steps: Int) =
         postNative { native.setExposureCompensationSteps(nativeHandle, steps) }

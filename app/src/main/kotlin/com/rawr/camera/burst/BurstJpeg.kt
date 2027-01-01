@@ -78,21 +78,36 @@ internal object BurstJpeg {
         }
     }
 
-    /** What a saved frame's DNG says besides: the lens in 35 mm terms, the start of the recording, local time's offset. */
-    data class Still(val focal35: Int, val startedUnixMs: Long, val offsetMinutes: Int)
+    /**
+     * What a saved frame's DNG says besides: the lens in 35 mm terms, the start of the recording, local time's offset, and where the
+     * 17 Ultra's tele stood (0: another lens, or not known).
+     */
+    data class Still(val focal35: Int, val startedUnixMs: Long, val offsetMinutes: Int, val teleMm: Double = 0.0)
 
     fun still(context: Context, header: JSONObject, name: String): Still {
         val started = header.optLong("startedUnixMs", 0L)
+        val offset = offsetMinutes(name, started)
+        val lens = header.optJSONObject("snapshot")?.optString("lensId").orEmpty()
+        if (DeviceSupport.isXiaomi17Ultra && lens.startsWith("tele", ignoreCase = true)) {
+            // Its optics move from 75 to 100 mm; a file that does not say where they were gets no figure, rather than a guess.
+            val mm = teleMm(lens, header.optDouble("teleZoomCode", 0.0))
+            return Still((mm * (if (isIsz(lens)) 2.0 else 1.0)).roundToInt(), started, offset, mm)
+        }
         val focal = header.optJSONObject("camera")?.optDouble("focalLengthMm", 0.0) ?: 0.0
         val size = runCatching {
             context.getSystemService(CameraManager::class.java).getCameraCharacteristics(header.optString("cameraId"))
                 .get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
         }.getOrNull()
-        val lens = header.optJSONObject("snapshot")?.optString("lensId").orEmpty()
-        // The 17 Ultra's tele moves its optics (75-100 mm) and the recording does not say where they were: left out, not guessed.
-        val known = !(DeviceSupport.isXiaomi17Ultra && lens.startsWith("tele", ignoreCase = true))
-        return Still(if (known) focal35(focal, size?.let { hypot(it.width, it.height).toDouble() } ?: 0.0,
-            lens.contains("ISZ", ignoreCase = true)) else 0, started, offsetMinutes(name, started))
+        return Still(focal35(focal, size?.let { hypot(it.width, it.height).toDouble() } ?: 0.0, isIsz(lens)), started, offset)
+    }
+
+    private fun isIsz(lens: String) = lens.contains("ISZ", ignoreCase = true)
+
+    /** The tele's position from the camera's own code for it (TeleOpticalZoom.code); "Tele ISZ" stays at 100 mm. 0: not known. */
+    fun teleMm(lens: String, code: Double): Double = when {
+        lens == "Tele ISZ" -> 100.0
+        code in 3.19..4.31 -> (75.0 + (code - 3.2) / 0.044).coerceIn(75.0, 100.0)
+        else -> 0.0
     }
 
     /** Full frame's diagonal (43.27 mm) over the sensor's; an in-sensor zoom lens uses half of it each way. 0: unknown. */

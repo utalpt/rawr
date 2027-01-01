@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "encoding/LensMetadata.h"
 #include "renderer/BurstExposure.h"
 #include "renderer/SourceCaptureExif.h"
 #include "video/RawVideoConvert.h"
@@ -105,6 +106,16 @@ int main() {
     const auto plain = dng(c, 1);
     CHECK(value(plain, 8, 34665) == 0 && value(plain, 8, 306) == 0);
     CHECK(at(plain, value(plain, 8, 324), 1) == 0x5B);
+
+    rawrcam::video::RawVideoConverter::Still tele{100, kStart, -240};
+    const auto stood = rawrcam::encoding::teleZoomExif(100.0);
+    tele.focalMm = stood.focalMm;
+    tele.fNumber = stood.fNumber;
+    c.setStill(tele);
+    const auto far = dng(c, 0);
+    const uint32_t own = value(far, 8, 34665);
+    CHECK(value(far, own, 41989) == 100);
+    CHECK(at(far, value(far, own, 37386), 4) == 26500 && at(far, value(far, own, 33437), 4) == 296);
 
     c.setStill({23, kStart, -240});
     const auto still = dng(c, 1);
