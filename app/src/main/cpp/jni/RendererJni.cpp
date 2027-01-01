@@ -37,6 +37,7 @@
 #include "encoding/jpeg/JpegPublicDescription.h"
 #include "jni/DevelopSettingsReader.h"
 #include "tonemap/ColorRenderProfile.h"
+#include "renderer/BurstExposure.h"
 #include "renderer/ExifTranspose.h"
 #include "renderer/LoficRenderExposure.h"
 #include "renderer/LumaMeter.h"
@@ -149,12 +150,54 @@ void resolveAdaptiveTone(Session& s, rawrcam::renderer::RenderOptions& o, float 
                                            : tonemap::AdaptiveToneParams{};
 }
 
+// Rawr 17U fork: the camera's own meter on this DNG, kept for the next preview.
+const rawrcam::renderer::LumaMeasurement* measuredLuma(Session& s, Json& json, const rawrcam::renderer::RenderOptions& o) {
+    const int night = int(json.number("rawr17uNight", 1));
+    if (!s.measuredLuma || s.measuredLuma->shading != o.shading || s.measuredLuma->whiteBalance != s.source.wb ||
+        s.measuredLuma->night != night)
+        s.measuredLuma = Session::MeasuredLuma{
+            o.shading, s.source.wb, night,
+            rawrcam::renderer::measureLuma(s.source, o.shading, s.source.wb,
+                                           rawrcam::color::math::cameraToWorkingColumnMajor(s.source.cameraToSrgb),
+                                           rawrcam::color::rawr_ae::nightLookFromId(night))};
+    return s.measuredLuma->luma ? &*s.measuredLuma->luma : nullptr;
+}
+
+// Rawr 17U fork: a frame of a burst (recipe "burstFrame", renderer/BurstExposure.h). debug.rawr.burst_ev shifts it, for tests.
+void applyBurst(Session& s, Json& json, rawrcam::renderer::RenderOptions& o) {
+    if (!o.burstFrame) return;
+    auto& c = o.context;
+    float gainEv = 0.0f, needEv = 0.0f, ev100 = 0.0f;
+    if (const auto* luma = measuredLuma(s, json, o)) {
+        // Metered with LUMA's own lift in it; another look does without.
+        const bool on = c.look && json.flag("rawr17uLuma", false);
+        ev100 = luma->metered.sceneEv100;
+        needEv = float(luma->metered.desiredLogExposure -
+                       std::log2(double(*s.source.exposureTimeNs()) * double(*s.source.sensitivity()))) -
+                 (on ? 0.0f : luma->tone.liftEv);
+        gainEv = rawrcam::renderer::burstGainEv(needEv, ev100);
+        // Nor does a night's dark sky get the shadow lift.
+        if (rawrcam::renderer::burstDaylight(ev100) < 0.5f && !o.adaptiveToneMode.empty()) o.adaptiveToneMode = "Off";
+    }
+    char shift[PROP_VALUE_MAX] = {};
+    if (__system_property_get("debug.rawr.burst_ev", shift) > 0)
+        if (const float ev = std::strtof(shift, nullptr); std::isfinite(ev)) gainEv += std::clamp(ev, -4.0f, 4.0f);
+    auto& t = c.tonemapParams;
+    t.aePostGain = std::exp2(gainEv);
+    if (c.ultraHdrEnabled)
+        c.gainmapParams.hdrExposure =
+            c.filmEnabled ? std::exp2(rawrcam::color::filmExposureEv(c.filmLook, float(t.aePostGain), float(t.exposureEV)))
+                          : float(t.aePostGain) * std::exp2(float(t.exposureEV));
+    __android_log_print(ANDROID_LOG_INFO, "RawrRenderer", "BURST_DNG ev100=%.1f needEv=%.2f gain=%.3f", double(ev100),
+                        double(needEv), double(t.aePostGain));
+}
+
 // Rawr 17U fork: RAWR 17U LUMA in the Renderer (recipe "rawr17uLuma"). A photo taken with it carries what it did
 // ("scene17u"; its exposure is already in aePostGain), any other Rawr DNG is metered here. Another look on a photo
 // taken with LUMA gives its extra exposure back.
 void applyLuma(Session& s, Json& json, rawrcam::renderer::RenderOptions& o) {
     auto& c = o.context;
-    if (!s.source.rawr || !c.look) return;
+    if ((!s.source.rawr && !o.burstFrame) || !c.look) return;
     Json scene(json.e, json.child("scene17u"));
     const bool captured = scene.number("version", 0) >= 1;
     const bool on = json.flag("rawr17uLuma", false);
@@ -171,17 +214,10 @@ void applyLuma(Session& s, Json& json, rawrcam::renderer::RenderOptions& o) {
                 value("highlightsCut", 100.0f), value("blacksEv", 2.0f), value("blue", 1.0f)};
         if (!on) gainEv = -tone.liftEv;
     } else {
-        const int night = int(json.number("rawr17uNight", 1));
-        if (!s.measuredLuma || s.measuredLuma->shading != o.shading || s.measuredLuma->whiteBalance != s.source.wb ||
-            s.measuredLuma->night != night)
-            s.measuredLuma = Session::MeasuredLuma{
-                o.shading, s.source.wb, night,
-                rawrcam::renderer::measureLuma(s.source, o.shading, s.source.wb,
-                                               rawrcam::color::math::cameraToWorkingColumnMajor(s.source.cameraToSrgb),
-                                               rawrcam::color::rawr_ae::nightLookFromId(night))};
-        if (!s.measuredLuma->luma) return;
-        tone = s.measuredLuma->luma->tone;
-        gainEv = tone.liftEv;
+        const auto* luma = measuredLuma(s, json, o);
+        if (!luma) return;
+        tone = luma->tone;
+        gainEv = o.burstFrame ? 0.0f : tone.liftEv;  // a burst frame's is in its gain already (applyBurst)
         from = "metered";
     }
     auto& t = c.tonemapParams;
@@ -282,6 +318,7 @@ rawrcam::renderer::RenderOptions options(JNIEnv* env, jstring recipe, int workin
     o.adaptiveToneMode = json.text("adaptiveToneMode");
     o.meterSceneKey = json.flag("meterSceneKey", false);
     o.meterSceneKeyNight = int(json.number("meterSceneKeyNight", 1));
+    o.burstFrame = json.flag("burstFrame", false);
     o.meterSceneKeyEv = std::clamp(float(json.number("meterSceneKeyEv", 0.0)), -4.0f, 4.0f);
     if (o.adaptiveToneMode == "null") o.adaptiveToneMode.clear();
     // Captures since the mode was recorded say whether the camera metered;
@@ -484,6 +521,7 @@ Java_com_rawr_camera_renderer_RendererNative_render(JNIEnv* e, jobject, jlong id
         s->source.wb = {wb[0], (wb[1] + wb[2]) * .5f, wb[3]};
         array("cameraToLinearSrgbRowMajor", s->source.cameraToSrgb.data(), 9);
         s->source.dcpWeight1 = std::clamp(float(frame.number("calibrationWeight1", s->source.dcpWeight1)), 0.0f, 1.0f);
+        applyBurst(*s, recipeJson, o);
         applyLuma(*s, recipeJson, o);
         // Rawr 17U fork: float DNGs from other apps (LOFIC) leave the Long several
         // stops under a normal exposure (the phone tone-maps it up). The gain

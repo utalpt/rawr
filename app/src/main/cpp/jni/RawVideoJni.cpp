@@ -156,6 +156,12 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_rawr_camera_video_RawVideoConvertN
     return env->NewStringUTF(json);
 }
 
+// Rawr 17U fork, burst viewer: what a frame saved as a photo says besides (RawVideoConverter::Still).
+extern "C" JNIEXPORT void JNICALL Java_com_rawr_camera_video_RawVideoConvertNative_nativeStill(
+    JNIEnv*, jclass, jlong handle, jint focal35, jlong startedUnixMs, jint offsetMinutes) {
+    converter(handle)->setStill({int(focal35), int64_t(startedUnixMs), int(offsetMinutes)});
+}
+
 extern "C" JNIEXPORT jstring JNICALL Java_com_rawr_camera_video_RawVideoConvertNative_nativeDng(
     JNIEnv* env, jclass, jlong handle, jint index, jint fd, jboolean compressed) {
     std::string error;

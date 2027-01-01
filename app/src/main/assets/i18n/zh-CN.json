@@ -2940,5 +2940,10 @@
  "A zoomed JPEG's 35 mm equivalent counts the digital zoom, as the zoom ruler does. The DNG keeps the lens's own.": "变焦 JPEG 的 35 mm 等效焦距会计入数字变焦，与变焦标尺一致。DNG 保留镜头自身的焦距。",
  "Spectral model: how the colours of the scene become light on the film. Hanatos 2026 is the usual one; the others shift the colours slightly. Tap to use, hold to see it on the viewfinder.": "光谱模型：场景的色彩如何转化为胶片上的光。通常使用 Hanatos 2026；其他模型会使色彩略有偏移。点按使用，长按在取景器上预览。",
  "Refocus a blurred picture": "画面模糊时重新对焦",
- "1x, photo: when autofocus leaves the whole picture blurred, the app looks for the focus itself. A photo pressed meanwhile waits for it": "1x，拍照：当自动对焦使整个画面模糊时，应用会自行寻找焦点。期间按下快门的照片会等待对焦完成"
+ "1x, photo: when autofocus leaves the whole picture blurred, the app looks for the focus itself. A photo pressed meanwhile waits for it": "1x，拍照：当自动对焦使整个画面模糊时，应用会自行寻找焦点。期间按下快门的照片会等待对焦完成",
+ "DELETE": "删除",
+ "SAVE JPG": "保存 JPG",
+ "Hold one to select": "长按选择",
+ "Delete the selected files?": "删除所选文件?",
+ "could not be deleted": "未能删除"
 }

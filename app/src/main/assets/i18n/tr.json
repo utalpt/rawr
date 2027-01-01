@@ -2978,5 +2978,10 @@
  "A zoomed JPEG's 35 mm equivalent counts the digital zoom, as the zoom ruler does. The DNG keeps the lens's own.": "Yakınlaştırılmış bir JPEG'in 35 mm eşdeğeri, yakınlaştırma cetveli gibi dijital yakınlaştırmayı da sayar. DNG lensinkini korur.",
  "Spectral model: how the colours of the scene become light on the film. Hanatos 2026 is the usual one; the others shift the colours slightly. Tap to use, hold to see it on the viewfinder.": "Spektral model: sahnenin renklerinin film üzerinde nasıl ışığa dönüştüğü. Olağan olan Hanatos 2026'dır; diğerleri renkleri hafifçe kaydırır. Kullanmak için dokunun, vizörde görmek için basılı tutun.",
  "Refocus a blurred picture": "Bulanık görüntüyü yeniden odakla",
- "1x, photo: when autofocus leaves the whole picture blurred, the app looks for the focus itself. A photo pressed meanwhile waits for it": "1x, fotoğraf: otomatik odak tüm görüntüyü bulanık bıraktığında uygulama odağı kendisi arar. Bu sırada çekilen fotoğraf onu bekler"
+ "1x, photo: when autofocus leaves the whole picture blurred, the app looks for the focus itself. A photo pressed meanwhile waits for it": "1x, fotoğraf: otomatik odak tüm görüntüyü bulanık bıraktığında uygulama odağı kendisi arar. Bu sırada çekilen fotoğraf onu bekler",
+ "DELETE": "SİL",
+ "SAVE JPG": "JPG KAYDET",
+ "Hold one to select": "Seçmek için basılı tut",
+ "Delete the selected files?": "Seçilen dosyalar silinsin mi?",
+ "could not be deleted": "silinemedi"
 }

@@ -91,6 +91,7 @@ internal object RendererRecipe {
     private val sourceKeys =
         listOf("aePostGain", "adaptiveTone", "localTone", "capturedAutoKeyExposure", "timestampNs", "resolvedFrame", "loficAgxRange",
             "meterSceneKey", "meterSceneKeyNight", "meterSceneKeyEv",  // Rawr 17U fork: a multi-lens DNG's gain is metered by the Renderer
+            "burstFrame",  // and a burst's frame (burst/BurstJpeg)
             "scene17u", "rawr17uNight")  // and what RAWR 17U LUMA did to the photo, or the night look to meter it with
 
     /** Capture-time adaptive shadow lift in a draft or source recipe; null when it carries none. */

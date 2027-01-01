@@ -65,6 +65,13 @@ rawr_test(renderer_source_exif_test
   "${RAWR_ROOT}/tests/native/renderer_source_exif_test.cpp"
   "${APP}/renderer/SourceCaptureExif.cpp")
 target_link_libraries(renderer_source_exif_test PRIVATE rawr_tinydng)
+add_subdirectory("${RAWR_ROOT}/native/astro_stack" "${CMAKE_CURRENT_BINARY_DIR}/astro_stack_still")
+rawr_test(burst_still_test
+  "${RAWR_ROOT}/tests/native/burst_still_test.cpp"
+  "${APP}/video/RawVideoConvert.cpp"
+  "${APP}/geometry/LensDistortion.cpp"
+  "${APP}/renderer/SourceCaptureExif.cpp")
+target_link_libraries(burst_still_test PRIVATE rawr_tinydng rawr::astro_stack)
 rawr_test(renderer_dng_source_test
   native/renderer_dng_source_test.cpp
   "${APP}/renderer/DngSource.cpp"

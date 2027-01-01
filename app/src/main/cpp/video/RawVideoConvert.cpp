@@ -11,6 +11,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 
 #include "tiny_dng_ljpeg92_v2.h"
 
@@ -24,6 +25,7 @@ struct Tiff {
         std::vector<uint8_t> data;
     };
     std::vector<Entry> entries;
+    std::vector<Entry> exif;  // Rawr 17U fork: the Exif IFD, where Android's readers look for the photo's date; empty: none
 
     template <typename T>
     static void put(std::vector<uint8_t>& v, T x) {
@@ -67,12 +69,13 @@ struct Tiff {
     /** Header + IFD + values; [patch] is called with the data offset to fill the offsets' entries first. */
     template <typename Patch>
     std::vector<uint8_t> build(Patch patch) {
-        std::sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) { return a.tag < b.tag; });
-        const size_t ifdBytes = 2 + entries.size() * 12 + 4;
-        size_t extra = 0;
-        for (auto& e : entries)
-            if (e.data.size() > 4) extra += (e.data.size() + 1) & ~size_t(1);
-        const uint32_t dataOffset = uint32_t(8 + ifdBytes + extra);
+        if (!exif.empty()) longs(34665, {0});
+        const auto byTag = [](const Entry& a, const Entry& b) { return a.tag < b.tag; };
+        std::sort(entries.begin(), entries.end(), byTag);
+        std::sort(exif.begin(), exif.end(), byTag);
+        const uint32_t exifOffset = 8 + ifdSize(entries);
+        if (!exif.empty()) find(34665)->data = longBytes(exifOffset);
+        const uint32_t dataOffset = exifOffset + (exif.empty() ? 0u : ifdSize(exif));
         patch(*this, dataOffset);
         std::vector<uint8_t> out;
         out.reserve(dataOffset);
@@ -80,10 +83,27 @@ struct Tiff {
         out.push_back('I');
         put<uint16_t>(out, 42);
         put<uint32_t>(out, 8);
-        put<uint16_t>(out, uint16_t(entries.size()));
-        uint32_t valueOffset = uint32_t(8 + ifdBytes);
+        putIfd(out, entries);
+        if (!exif.empty()) putIfd(out, exif);
+        return out;
+    }
+    static std::vector<uint8_t> longBytes(uint32_t v) {
+        std::vector<uint8_t> d;
+        put<uint32_t>(d, v);
+        return d;
+    }
+    static uint32_t ifdSize(const std::vector<Entry>& list) {
+        size_t bytes = 2 + list.size() * 12 + 4;
+        for (auto& e : list)
+            if (e.data.size() > 4) bytes += (e.data.size() + 1) & ~size_t(1);
+        return uint32_t(bytes);
+    }
+    /** At the end of [out], which starts the file. */
+    static void putIfd(std::vector<uint8_t>& out, const std::vector<Entry>& list) {
+        uint32_t valueOffset = uint32_t(out.size() + 2 + list.size() * 12 + 4);
+        put<uint16_t>(out, uint16_t(list.size()));
         std::vector<uint8_t> values;
-        for (auto& e : entries) {
+        for (auto& e : list) {
             put<uint16_t>(out, e.tag);
             put<uint16_t>(out, e.type);
             put<uint32_t>(out, e.count);
@@ -100,7 +120,6 @@ struct Tiff {
         }
         put<uint32_t>(out, 0);
         out.insert(out.end(), values.begin(), values.end());
-        return out;
     }
     Entry* find(uint16_t tag) {
         for (auto& e : entries)
@@ -776,6 +795,26 @@ bool RawVideoConverter::writeDng(size_t index, int outFd, bool compressed, std::
     if (p.aperture > 0) t.rationals(33437, false, {p.aperture}, 100);
     if (iso > 0) t.shorts(34855, {uint32_t(std::min(iso, 65535))});
     if (p.focalLengthMm > 0) t.rationals(37386, false, {p.focalLengthMm}, 1000);
+    if (still_.startedUnixMs > 0) {
+        const int64_t unixMs = still_.startedUnixMs + (f.ts - frames_.front().ts) / 1'000'000;
+        const std::time_t local = std::time_t(unixMs / 1000 + int64_t(still_.offsetMinutes) * 60);
+        std::tm at{};
+        gmtime_r(&local, &at);
+        char text[32];
+        std::strftime(text, sizeof text, "%Y:%m:%d %H:%M:%S", &at);
+        t.ascii(306, text);
+        Tiff x;
+        for (const auto& e : t.entries)
+            if (e.tag == 33434 || e.tag == 33437 || e.tag == 34855 || e.tag == 37386) x.entries.push_back(e);
+        x.ascii(36867, text);
+        const int offset = std::abs(still_.offsetMinutes);
+        snprintf(text, sizeof text, "%c%02d:%02d", still_.offsetMinutes < 0 ? '-' : '+', (offset / 60) % 100, offset % 60);
+        x.ascii(36881, text);
+        snprintf(text, sizeof text, "%03d", int(unixMs % 1000));
+        x.ascii(37521, text);
+        if (still_.focal35 > 0 && still_.focal35 < 65536) x.shorts(41989, {uint32_t(still_.focal35)});
+        t.exif = std::move(x.entries);
+    }
     t.bytes(50706, {1, 4, 0, 0});
     t.bytes(50707, {1, 4, 0, 0});
     t.ascii(50708, p.uniqueModel);

@@ -333,6 +333,8 @@ internal object RawVideoConvertNative {
      *  neutral[3], focal, aperture; strings: make, model, unique model, software. Returns {"outputs", "filled",
      *  "measuredFps"}: the DNG sequence on the recording's frame rate. */
     @JvmStatic external fun nativeSetup(handle: Long, ints: IntArray, doubles: DoubleArray, strings: Array<String>): String
+    /** Burst viewer: a frame saved as a photo also gets its 35 mm focal length (0: unknown) and when it was taken. */
+    @JvmStatic external fun nativeStill(handle: Long, focal35: Int, startedUnixMs: Long, offsetMinutes: Int)
     /** "" when written, else the error. [fd] stays open. */
     @JvmStatic external fun nativeDng(handle: Long, index: Int, fd: Int, compressed: Boolean): String
     @JvmStatic external fun nativeWav(handle: Long, fd: Int): String

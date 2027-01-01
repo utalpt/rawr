@@ -15,6 +15,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,10 +36,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +56,7 @@ import com.rawr.camera.i18n.tr
 import com.rawr.camera.ui.CaptureTheme
 import com.rawr.camera.video.RawVideoConversion
 import com.rawr.camera.video.RawVideoConvertNative
+import java.io.File
 import java.util.concurrent.Executors
 import org.json.JSONObject
 
@@ -61,7 +65,9 @@ import org.json.JSONObject
  * Documents/Rawr RAW) and, since Dec 14, the RAW videos (the same .rraw; marked RAW VIDEO, deleted only after asking),
  * and, in one, shows every frame as a quick look decoded straight from the file (no file per
  * frame, nothing developed at capture): a strip of small pictures, the chosen frame larger, and SAVE DNG for the
- * chosen frame (into DCIM/Camera, compressed or not as Settings > Video's CinemaDNG option says). The quick look is
+ * chosen frame (into DCIM/Camera, compressed or not as Settings > Video's CinemaDNG option says) or SAVE JPG
+ * (BurstJpeg: with the camera's look or film and its photo frame). In the list, holding one selects it and taps add
+ * others, to delete them together (Paulo, Jan 1). The quick look is
  * not a development: levels, white balance, the camera's matrix and a brightness for the screen.
  */
 class BurstViewerActivity : ComponentActivity() {
@@ -83,6 +89,8 @@ class BurstViewerActivity : ComponentActivity() {
     private val small = mutableStateMapOf<Int, Bitmap>()
     private val covers = mutableStateMapOf<String, Bitmap>()
     private val asked = HashSet<Int>()
+    // The list: names chosen to be deleted together; empty: none, a tap opens.
+    private var chosen by mutableStateOf<Set<String>>(emptySet())
     @Volatile private var generation = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -104,7 +112,10 @@ class BurstViewerActivity : ComponentActivity() {
         worker.execute {
             // Rawr 17U fork (Paulo, Dec 14): the RAW videos too (the same .rraw), to look at and save single frames.
             val found = RawVideoConversion.clips(this)
-            runOnUiThread { clips = found }
+            runOnUiThread {
+                clips = found
+                chosen = chosen intersect found.map { it.name }.toSet()
+            }
             found.take(40).forEach { clip ->
                 if (covers.containsKey(clip.name)) return@forEach
                 val bitmap = runCatching {
@@ -151,6 +162,9 @@ class BurstViewerActivity : ComponentActivity() {
             val result = runCatching {
                 val handle = openHandle(clip) ?: return@runCatching null
                 val header = JSONObject(RawVideoConvertNative.nativeInfo(handle.first)).optJSONObject("header") ?: JSONObject()
+                BurstJpeg.still(this, header, clip.name).let {
+                    RawVideoConvertNative.nativeStill(handle.first, it.focal35, it.startedUnixMs, it.offsetMinutes)
+                }
                 Open(clip, handle.first, handle.second, header.optInt("rotationDegrees"), header.optInt("fps", 30))
             }.getOrNull()
             runOnUiThread {
@@ -259,6 +273,32 @@ class BurstViewerActivity : ComponentActivity() {
         }
     }
 
+    /** The chosen frame developed with the camera's look or film and its photo frame, into DCIM/Camera (BurstJpeg). */
+    private fun saveJpg(index: Int) {
+        val current = open ?: return
+        if (busy.isNotEmpty()) return
+        busy = "Saving"
+        val mine = generation
+        worker.execute {
+            val name = current.clip.name.removeSuffix(".rraw") + "_" + (index + 1).toString().padStart(3, '0') +
+                com.rawr.camera.renderer.BURST_JPEG + ".dng"
+            val error = runCatching {
+                if (mine != generation) return@runCatching "closed"
+                val dng = File(BurstJpeg.folder(this), name)
+                val message = android.os.ParcelFileDescriptor.open(dng, android.os.ParcelFileDescriptor.MODE_CREATE or
+                    android.os.ParcelFileDescriptor.MODE_READ_WRITE or android.os.ParcelFileDescriptor.MODE_TRUNCATE).use { pfd ->
+                    RawVideoConvertNative.nativeDng(current.handle, index, pfd.fd, true)
+                }
+                if (message.isEmpty()) BurstJpeg.add(this, dng) else dng.delete()
+                message
+            }.getOrElse { it.message ?: "failed" }
+            runOnUiThread {
+                busy = ""
+                if (error.isNotEmpty()) Toast.makeText(this, tr("Could not save") + ": $error", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
     /** Frames A to B merged into one DNG in DCIM/Camera: [combine] 3 = STACK (aligned average), 2 = TRAILS (lighten). */
     private fun merge(combine: Int) {
         val current = open ?: return
@@ -333,25 +373,78 @@ class BurstViewerActivity : ComponentActivity() {
         }
     }
 
+    /** The chosen bursts and RAW videos, after one question. */
+    private fun deleteChosen() {
+        val going = clips.filter { it.name in chosen }
+        if (going.isEmpty()) return
+        val videos = going.count { isVideo(it) }
+        android.app.AlertDialog.Builder(this)
+            .setMessage(tr("Delete the selected files?") + "\n" + sizeOf(going) +
+                if (videos > 0) " · $videos ${tr("RAW VIDEO")}" else "")
+            .setPositiveButton(tr("DELETE")) { _, _ ->
+                chosen = emptySet()
+                worker.execute {
+                    val left = going.count { clip ->
+                        runCatching { contentResolver.delete(clip.uri, null, null) }.getOrDefault(0) <= 0
+                    }
+                    android.util.Log.i("RawrBurst", "BURST_DELETED_MANY files=${going.size} left=$left")
+                    if (left > 0) runOnUiThread {
+                        Toast.makeText(this, "$left ${tr("could not be deleted")}", Toast.LENGTH_LONG).show()
+                    }
+                    refresh()
+                }
+            }
+            .setNegativeButton(tr("BACK"), null)
+            .show()
+    }
+
+    private fun sizeOf(files: List<RawVideoConversion.Clip>): String {
+        val bytes = files.sumOf { it.bytes }
+        return "${files.size} · " + if (bytes >= 1e9) "%.1f GB".format(java.util.Locale.ROOT, bytes / 1e9)
+            else "%.0f MB".format(java.util.Locale.ROOT, bytes / 1e6)
+    }
+
     @Composable
     private fun Screen() {
         val current = open
-        BackHandler(enabled = current != null) { closeBurst() }
+        val jpegs by BurstJpeg.state.collectAsState()
+        // One message per finished JPEG; what finished before the viewer opened is not news.
+        var told by remember { mutableIntStateOf(jpegs.done) }
+        LaunchedEffect(jpegs.done) {
+            if (jpegs.done == told) return@LaunchedEffect
+            told = jpegs.done
+            Toast.makeText(this@BurstViewerActivity, if (jpegs.error.isEmpty()) tr("Saved to DCIM/Camera") + ": ${jpegs.name}"
+                else tr("Could not save") + ": ${jpegs.error}", Toast.LENGTH_LONG).show()
+        }
+        BackHandler(enabled = current != null || chosen.isNotEmpty()) { if (current != null) closeBurst() else chosen = emptySet() }
         Column(Modifier.fillMaxSize().background(Color(0xFF0C0C0E)).systemBarsPadding().padding(12.dp)) {
             Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-                Key(tr("BACK")) { if (current != null) closeBurst() else finish() }
+                Key(tr("BACK")) { if (current != null) closeBurst() else if (chosen.isNotEmpty()) chosen = emptySet() else finish() }
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    if (current == null) tr("Bursts") else "${current.frames} ${tr("frames")} · ${current.fps} fps",
+                    if (current == null) (if (chosen.isEmpty()) tr("Bursts") else sizeOf(clips.filter { it.name in chosen }))
+                    else "${current.frames} ${tr("frames")} · ${current.fps} fps",
                     color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.weight(1f))
-                if (busy.isNotEmpty()) Text(tr(busy), color = Color(0xFFE56456), fontSize = 13.sp)
+                when {
+                    busy.isNotEmpty() -> Text(tr(busy), color = Color(0xFFE56456), fontSize = 13.sp)
+                    current != null -> {
+                        if (jpegs.waiting > 0) {
+                            Text("JPG · ${jpegs.waiting}", color = Color(0xFFE56456), fontSize = 13.sp)
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Key(tr(if (isVideo(current.clip)) "DELETE VIDEO" else "DELETE BURST")) { deleteBurst() }
+                    }
+                    chosen.isNotEmpty() -> Key(tr("DELETE"), accent = true) { deleteChosen() }
+                    clips.isNotEmpty() -> Text(tr("Hold one to select"), color = Color(0xFF9A9AA0), fontSize = 12.sp)
+                }
             }
             if (current == null) BurstList() else BurstFrames(current)
         }
     }
 
+    @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
     @Composable
     private fun BurstList() {
         if (clips.isEmpty()) {
@@ -364,7 +457,10 @@ class BurstViewerActivity : ComponentActivity() {
             items(clips, key = { it.name }) { clip ->
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF1B1B1E))
-                        .clickable { openBurst(clip) }.padding(8.dp),
+                        .border(2.dp, if (clip.name in chosen) Color(0xFFE56456) else Color.Transparent, RoundedCornerShape(12.dp))
+                        .combinedClickable(onLongClick = { chosen = chosen.flipped(clip.name) }) {
+                            if (chosen.isEmpty()) openBurst(clip) else chosen = chosen.flipped(clip.name)
+                        }.padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(Modifier.size(84.dp, 64.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black)) {
@@ -428,8 +524,8 @@ class BurstViewerActivity : ComponentActivity() {
                 Key("‹") { if (selected > 0) select(selected - 1) }
                 Key("›") { if (selected < current.frames - 1) select(selected + 1) }
                 Spacer(Modifier.weight(1f))
-                Key(tr(if (isVideo(current.clip)) "DELETE VIDEO" else "DELETE BURST")) { deleteBurst() }
                 Key(tr("SAVE DNG"), accent = true) { saveDng(selected) }
+                Key(tr("SAVE JPG"), accent = true) { saveJpg(selected) }
             }
         }
     }
@@ -446,6 +542,8 @@ class BurstViewerActivity : ComponentActivity() {
             Text(label, color = if (accent) Color(0xFFE56456) else Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
     }
+
+    private fun Set<String>.flipped(name: String) = if (name in this) this - name else this + name
 
     companion object {
         /** Small pictures kept around the one being looked at. */

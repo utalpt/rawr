@@ -26,6 +26,8 @@ struct RenderOptions {
     // the exposure compensation it was taken with (EV).
     int meterSceneKeyNight = 1;
     float meterSceneKeyEv = 0.0f;
+    // Rawr 17U fork: a frame of a burst or a RAW video (BurstExposure.h).
+    bool burstFrame = false;
     uint32_t width = 0, height = 0;
     std::array<uint32_t, 4> region{}; // Sensor-space preview extent; zero width selects the active crop.
     float temperature = 0, tint = 0;

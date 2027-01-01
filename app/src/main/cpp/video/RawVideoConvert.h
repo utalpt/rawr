@@ -50,6 +50,15 @@ class RawVideoConverter final {
     /** Also lays the frames on the recording's frame rate: a frame the camera or the writer missed is filled with
      *  the one before, so the DNG sequence keeps the recording's length and stays in step with the sound. */
     void setParams(const RawDngParams& params);
+    // Rawr 17U fork, burst viewer (Paulo, Jan 1): a frame saved on its own is a photo, so its DNG also says when it was taken and
+    // the focal length in 35 mm terms, as the photos' do (the photo frame and the gallery read them). The CinemaDNG sequence has
+    // neither. focal35 0, startedUnixMs 0: not known, left out.
+    struct Still {
+        int focal35 = 0;
+        int64_t startedUnixMs = 0;  // the first frame
+        int offsetMinutes = 0;      // local time
+    };
+    void setStill(const Still& still) { still_ = still; }
     /** DNGs in the sequence (frames plus fills). */
     [[nodiscard]] size_t outputCount() const { return timeline_.size(); }
     [[nodiscard]] size_t filledCount() const { return timeline_.size() - std::min(timeline_.size(), frames_.size()); }
@@ -117,6 +126,7 @@ class RawVideoConverter final {
     int audioRate_ = 48000, audioChannels_ = 2;
     bool truncated_ = false;
     RawDngParams params_;
+    Still still_;
     // Header: the stored frame's place in the raw frame ("area") and the area the shading maps span.
     int areaX_ = 0;
     // The distortion on a stored frame (raw-frame model shifted by the area's columns); set by setParams.

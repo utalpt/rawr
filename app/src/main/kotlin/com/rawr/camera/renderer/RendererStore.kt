@@ -38,6 +38,8 @@ internal data class BulkRenderState(
 /** Coordinates renderer use cases under one native-operation lane. */
 /** Rawr 17U fork: the multi-lens camera's DNG names (RAWR_<stamp>_MULTI_<lens>.dng). */
 internal val MULTI_NAME = Regex("_MULTI_[0-9]+x")
+/** Rawr 17U fork: a frame the burst viewer wants as a JPEG (burst/BurstJpeg); the JPEG is named without it. */
+internal const val BURST_JPEG = "_BURSTJPG"
 /** Its exposure compensation (_EVm15 = -1.5 EV) and manual exposure (_MAN: developed as taken, not metered). */
 private val MULTI_EV = Regex("_EV([mp])([0-9]+)")
 private const val MULTI_MANUAL = "_MAN"
@@ -110,9 +112,10 @@ internal class RendererStore private constructor(private val context: Context) {
      * Renders each DNG with its original recipe to a JPEG, one after another:
      * import, open, export, wait. Runs at app scope so leaving the screen does
      * not stop it; finished jobs leave the queue as single exports do.
+     * False: another batch is running, nothing was started.
      */
-    fun renderAll(items: List<Pair<Uri, String>>, library: suspend (Uri) -> SettingsValues) {
-        if (bulk.value.running || items.isEmpty()) return
+    fun renderAll(items: List<Pair<Uri, String>>, library: suspend (Uri) -> SettingsValues): Boolean {
+        if (bulk.value.running || items.isEmpty()) return false
         bulkCancelled = false
         mutableBulk.value = BulkRenderState(total = items.size, current = items.first().second)
         // Rawr 17U fork: the service stays up for the whole batch (RendererService.hold), started now, while the app is
@@ -143,6 +146,7 @@ internal class RendererStore private constructor(private val context: Context) {
             if (held) runCatching { RendererService.release(context) }
           }
         }
+        return true
     }
 
     /** Stops the current render and skips the rest. */
@@ -163,7 +167,7 @@ internal class RendererStore private constructor(private val context: Context) {
                 val (name, size) = context.contentResolver.query(uri, columns, null, null, null)?.use {
                     if (it.moveToFirst()) (it.getString(0) ?: "Imported DNG") to (if (it.isNull(1)) -1L else it.getLong(1))
                     else "Imported DNG" to -1L
-                } ?: ("Imported DNG" to -1L)
+                } ?: if (uri.scheme == "file") File(uri.path.orEmpty()).let { it.name to it.length() } else ("Imported DNG" to -1L)
                 check(size <= maxBytes) { "This file is too large" }
                 val started = android.os.SystemClock.elapsedRealtime()
                 // One storage reservation for the whole file: StorageManager
@@ -220,12 +224,14 @@ internal class RendererStore private constructor(private val context: Context) {
         // the user's own settings (not the neutral import recipe), and the gain and the shadow lift metered from
         // the DNG (LOW ISO auto exposure gives the three lenses one exposure). The LOFIC treatment (3 EV local tone) gave them an HDR look.
         val multi = !rawr && resolved == null && MULTI_NAME.containsMatchIn(job.name)
-        val floatDng = if (!rawr && resolved == null && !multi) FloatDngInfo.read(repository.source(job))?.takeIf { it.loficLike } else null
+        // Rawr 17U fork: a burst's frame likewise, with its own exposure (cpp/renderer/BurstExposure.h).
+        val burst = !rawr && resolved == null && job.name.contains(BURST_JPEG)
+        val floatDng = if (!rawr && resolved == null && !multi && !burst) FloatDngInfo.read(repository.source(job))?.takeIf { it.loficLike } else null
         val lofic = floatDng?.lofic == true && job.original.isBlank() && embedded.isNullOrBlank()
         val original = job.original.ifBlank { embedded.orEmpty() }.ifBlank {
             when {
                 lofic -> RendererRecipe.loficOriginal(library, floatDng.agxRange())
-                MULTI_NAME.containsMatchIn(job.name) -> RendererRecipe.encode(library.copy(captureModeId = "photo"))
+                burst || MULTI_NAME.containsMatchIn(job.name) -> RendererRecipe.encode(library.copy(captureModeId = "photo"))
                 else -> RendererRecipe.encode(RendererRecipe.neutral(library))
             }
         }
@@ -256,9 +262,10 @@ internal class RendererStore private constructor(private val context: Context) {
                     "denoise=${optDouble("denoiseStrength")} sharpen=${optBoolean("captureSharpeningEnabled")} " +
                     "level=${optString("captureSharpeningLevel")}")
             }
-            if (multi) {
+            if (burst) put("burstFrame", true).put("rawr17uNight", library.rawrAe.nightLook.nativeId)
+            if (multi || burst) {
                 // Manual exposure stays as taken; auto is brought to the camera's key, with its EV and night look.
-                put("meterSceneKey", !job.name.contains(MULTI_MANUAL))
+                if (multi) put("meterSceneKey", !job.name.contains(MULTI_MANUAL))
                 // RCD, not the camera's AMaZE: the demosaic was most of the time (4-12 s of 11-18 s per lens, multi16).
                 put("demosaicAlgorithm", com.rawr.camera.settings.model.DemosaicAlgorithm.Rcd.name)
                 put("meterSceneKeyNight", library.rawrAe.nightLook.nativeId)
@@ -287,7 +294,7 @@ internal class RendererStore private constructor(private val context: Context) {
             if (frame != null) put("resolvedFrame", frame)
             // The recipe's mode is the capture's; drafts re-encode autoKeyExposure from the editor settings.
             // LOFIC and multi-lens DNGs have no captured scene key. RendererJni measures it from the DNG.
-            if (!multi && !lofic) optString("autoKeyExposure").takeIf { it.isNotBlank() }?.let { put("capturedAutoKeyExposure", it) }
+            if (!multi && !burst && !lofic) optString("autoKeyExposure").takeIf { it.isNotBlank() }?.let { put("capturedAutoKeyExposure", it) }
         }.toString().let(assets::resolve)
         RendererRecipe.decode(frozen, library) // Validate before the editor is composed.
         val draft = assets.resolve(RendererRecipe.startingDraft(frozen, library,

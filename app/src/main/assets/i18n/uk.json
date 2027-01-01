@@ -2608,5 +2608,10 @@
  "A zoomed JPEG's 35 mm equivalent counts the digital zoom, as the zoom ruler does. The DNG keeps the lens's own.": "Еквівалент 35 мм у JPEG із зумом враховує цифровий зум, як лінійка зуму. У DNG лишається значення об’єктива.",
  "Spectral model: how the colours of the scene become light on the film. Hanatos 2026 is the usual one; the others shift the colours slightly. Tap to use, hold to see it on the viewfinder.": "Спектральна модель: як кольори сцени стають світлом на плівці. Звичайна - Hanatos 2026; інші трохи зсувають кольори. Торкніться, щоб використати, утримуйте, щоб побачити у видошукачі.",
  "Refocus a blurred picture": "Перефокусувати розмитий кадр",
- "1x, photo: when autofocus leaves the whole picture blurred, the app looks for the focus itself. A photo pressed meanwhile waits for it": "1x, фото: якщо автофокус залишає розмитим увесь кадр, застосунок сам шукає фокус. Знімок, зроблений у цей час, чекає на нього"
+ "1x, photo: when autofocus leaves the whole picture blurred, the app looks for the focus itself. A photo pressed meanwhile waits for it": "1x, фото: якщо автофокус залишає розмитим увесь кадр, застосунок сам шукає фокус. Знімок, зроблений у цей час, чекає на нього",
+ "DELETE": "ВИДАЛИТИ",
+ "SAVE JPG": "ЗБЕРЕГТИ JPG",
+ "Hold one to select": "Утримуйте, щоб вибрати",
+ "Delete the selected files?": "Видалити вибрані файли?",
+ "could not be deleted": "не вдалося видалити"
 }

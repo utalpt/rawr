@@ -149,7 +149,9 @@ internal class RendererExportCoordinator(
                 // Rawr 17U fork (Paulo, Dec 8): a LOFIC DNG keeps _LOFIC too (RAWR_<stamp>_LOFIC_R.jpg).
                 val lens = MULTI_NAME.find(job.name)?.value.orEmpty() +
                     (if (job.name.contains("_LOFIC", ignoreCase = true)) "_LOFIC" else "")
-                val displayName = "RAWR_${exportBase}${lens}_$resSuffix.jpg"
+                // Rawr 17U fork: a burst's frame keeps the burst's name and its number (RAWR_<burst's stamp>_BURST_012.jpg).
+                val displayName = if (job.name.contains(BURST_JPEG)) job.name.substringBefore(BURST_JPEG) + ".jpg"
+                    else "RAWR_${exportBase}${lens}_$resSuffix.jpg"
                 val decoded = RendererRecipe.decode(recipe, SettingsCatalog.initialState().values)
                 // DATE_TAKEN follows the source capture, as the JPEG EXIF does
                 // natively; persisted with the export so a resumed publish keeps it.

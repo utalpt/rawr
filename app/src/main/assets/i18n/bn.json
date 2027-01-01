@@ -2978,5 +2978,10 @@
  "A zoomed JPEG's 35 mm equivalent counts the digital zoom, as the zoom ruler does. The DNG keeps the lens's own.": "জুম করা JPEG-র ৩৫ মিমি সমতুল্যে ডিজিটাল জুম ধরা হয়, জুম রুলারের মতো। DNG-তে লেন্সের নিজেরটাই থাকে।",
  "Spectral model: how the colours of the scene become light on the film. Hanatos 2026 is the usual one; the others shift the colours slightly. Tap to use, hold to see it on the viewfinder.": "স্পেকট্রাল মডেল: দৃশ্যের রঙ কীভাবে ফিল্মে আলোতে পরিণত হয়। সাধারণত Hanatos 2026 ব্যবহৃত হয়; অন্যগুলো রঙ সামান্য বদলায়। ব্যবহার করতে ট্যাপ করুন, ভিউফাইন্ডারে দেখতে ধরে রাখুন।",
  "Refocus a blurred picture": "ঝাপসা ছবি আবার ফোকাস করুন",
- "1x, photo: when autofocus leaves the whole picture blurred, the app looks for the focus itself. A photo pressed meanwhile waits for it": "1x, ফটো: অটোফোকাস পুরো ছবি ঝাপসা রাখলে অ্যাপ নিজেই ফোকাস খোঁজে। এর মধ্যে তোলা ছবি তার জন্য অপেক্ষা করে"
+ "1x, photo: when autofocus leaves the whole picture blurred, the app looks for the focus itself. A photo pressed meanwhile waits for it": "1x, ফটো: অটোফোকাস পুরো ছবি ঝাপসা রাখলে অ্যাপ নিজেই ফোকাস খোঁজে। এর মধ্যে তোলা ছবি তার জন্য অপেক্ষা করে",
+ "DELETE": "মুছুন",
+ "SAVE JPG": "JPG সংরক্ষণ",
+ "Hold one to select": "বাছতে চেপে ধরুন",
+ "Delete the selected files?": "বাছাই করা ফাইলগুলো মুছবেন?",
+ "could not be deleted": "মোছা যায়নি"
 }

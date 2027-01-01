@@ -2608,5 +2608,10 @@
  "A zoomed JPEG's 35 mm equivalent counts the digital zoom, as the zoom ruler does. The DNG keeps the lens's own.": "Ekwiwalent 35 mm zdjęcia JPEG z zoomem uwzględnia zoom cyfrowy, tak jak linijka zoomu. DNG zachowuje ogniskową obiektywu.",
  "Spectral model: how the colours of the scene become light on the film. Hanatos 2026 is the usual one; the others shift the colours slightly. Tap to use, hold to see it on the viewfinder.": "Model spektralny: jak kolory sceny stają się światłem na filmie. Hanatos 2026 jest zwykłym wyborem; pozostałe lekko zmieniają kolory. Dotknij, aby użyć, przytrzymaj, aby zobaczyć w wizjerze.",
  "Refocus a blurred picture": "Ponownie ustaw ostrość nieostrego obrazu",
- "1x, photo: when autofocus leaves the whole picture blurred, the app looks for the focus itself. A photo pressed meanwhile waits for it": "1x, zdjęcie: gdy autofokus zostawia cały obraz nieostry, aplikacja sama szuka ostrości. Zdjęcie zrobione w tym czasie na nią czeka"
+ "1x, photo: when autofocus leaves the whole picture blurred, the app looks for the focus itself. A photo pressed meanwhile waits for it": "1x, zdjęcie: gdy autofokus zostawia cały obraz nieostry, aplikacja sama szuka ostrości. Zdjęcie zrobione w tym czasie na nią czeka",
+ "DELETE": "USUŃ",
+ "SAVE JPG": "ZAPISZ JPG",
+ "Hold one to select": "Przytrzymaj, aby zaznaczyć",
+ "Delete the selected files?": "Usunąć zaznaczone pliki?",
+ "could not be deleted": "nie usunięto"
 }
