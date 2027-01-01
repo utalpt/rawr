@@ -279,9 +279,18 @@ Each choice has its settings in a row across the picture.
 - **DIPTYCH:** two half frames side by side, as a half-frame film camera: the middle half of each photo, with a thin
   black line between. The parts left out are shaded on the picture while you frame.
 - DOUBLE and DIPTYCH are not on the 50 MP and 200 MP lenses.
-- A long press on **DRIVE** opens the **burst viewer**: the bursts, intervals and RAW videos as small pictures;
-  **SAVE DNG** for one frame, and **STACK** (aligned and averaged) or **TRAILS** (the brightest of each frame) over
-  up to 100 frames, into one 16-bit DNG.
+- A long press on **DRIVE** opens the **burst viewer**: the bursts, intervals and RAW videos as small pictures. Tap one
+  to open it; hold one to select it, tap others to add them, and the bin deletes them together after one question.
+
+Inside a burst:
+
+- **«** and **»** at the top go to the previous and the next burst; the arrows on the picture go frame by frame.
+- **JPG** saves the frame as a finished photo in DCIM/Camera, with the look or film the camera has now and your photo
+  frame, if it is on. **DNG** saves the RAW. **EDIT** opens the frame in the Renderer.
+- **A** and **B** mark a range of up to 100 frames: **STACK** (aligned and averaged) or **TRAILS** (the brightest of each
+  frame) makes one 16-bit DNG of it.
+- The gallery shows a saved frame at the time the burst was taken, not at the top.
+- Bursts taken on the 17 Ultra's tele with earlier versions do not hold the zoom, so their frames have no focal length.
 
 Tips for DOUBLE: the photo is the average of the two, so a bright part of one shows through the dark parts of the
 other. A face or a silhouette against a bright sky for the first photo and a texture (leaves, a city at night) for

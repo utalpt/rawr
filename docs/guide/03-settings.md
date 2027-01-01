@@ -346,7 +346,8 @@ The page itself is titled **Display & Control**.
 - **Tap focus holds for:** in continuous AF, how long a tapped focus point holds before AF goes back to the
   whole frame (or until another tap, a focus mode or a lens change).
 - **Refocus a blurred picture** *(17 Ultra, 1x, photo; in testing)*: when autofocus leaves the whole picture blurred, the
-  app looks for the focus itself and holds it until you turn the phone. A photo pressed meanwhile waits for it.
+  app looks for the focus itself and holds it until you turn the phone. A photo pressed meanwhile waits for it. To keep
+  something at the very edge of the picture in focus, tap it: the app then leaves the focus alone.
 - **Zoomed focal length in EXIF:** a zoomed JPEG's 35 mm focal length counts the digital zoom. The DNG keeps the lens's own.
 - **Pinch to zoom:** digital zoom up to 28x on the lens in use, for the viewfinder, JPEG and HEVC / APV video.
   The DNG and RAW video keep the whole frame. **Pinch while recording:** recordings follow the zoom (no gyro

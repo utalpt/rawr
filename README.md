@@ -213,10 +213,12 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   **INTERVAL** (in testing): one RAW frame every 1 to 60 s into one .rraw, for time-lapses, with its own FRAMES
   count up to 600 or ∞, until the shutter is tapped again (600 and ∞ as in apos-fandango's TIMED BURST); a burst or
   an interval stops by itself when less than 1 GB is free. A long press on DRIVE
-  opens the **burst viewer** (this fork's, reading the .rraw): the frames as small pictures, SAVE
-  DNG for one frame, and STACK (aligned and averaged) or TRAILS (lighten) over a range of up to 100 frames into one
-  16-bit DNG, with apos-fandango's stacker. It also lists the RAW videos, to look at a frame, save it as a DNG or
-  stack a range; recordings deleted with a file manager are left out.
+  opens the **burst viewer** (this fork's, reading the .rraw): the frames as small pictures; for one frame, JPG (with
+  the camera's look or film and photo frame), DNG, or EDIT in Ed's Renderer; and STACK (aligned and averaged) or
+  TRAILS (lighten) over a range of up to 100 frames into one 16-bit DNG, with apos-fandango's stacker. Keys to the
+  previous and the next burst, and several can be deleted at once. Saved frames carry their date and focal length, on
+  the 17 Ultra's tele by the zoom it stood at. It also lists the RAW videos, for the same; recordings deleted with a
+  file manager are left out.
 - **BRACKET** (in testing; the idea from Oleg Seknin (Telegram); designed after apos-fandango's Rawr X14U bracketing: the
   frame and step choices, ISO held, the white balance held for the set and a ruler that slides the set; each photo
   an ordinary one here): a set of ordinary photos around the meter, 3 to
@@ -787,7 +789,7 @@ Credits are in the commits and in the code comments.
 | Manual ISO standard numbers; shutter marked speeds | `integration/NativeCapabilityProjection.kt` | bb261bd7, b0f51138 | Generic |
 | NIGHT mode | `night/NightPlanner.kt`, `night/NightSettings.kt`, `ui/NightPanel.kt`, `NativeCaptureScreenController` (startNight / stopNight), `StillCaptureCoordinator` (nightFrames), `SessionStillCapture.cpp` (stopLongExposureBurst) | d96a45db (apos-fandango 552a3dde and later) | Generic |
 | LONG (Smooth, Light trails) | `night/NightPlanner.kt` (Motion family), `native/astro_stack` (apos-fandango's, whole), `MfsrCaptureJob.cpp` (stacker branch, clipSoft), `FrozenBurst.h` (readRows) | 31a85366 (apos-fandango, release x14u-2026.12.13) | Generic |
-| DRIVE: BURST, INTERVAL, burst viewer | `burst/BurstDrive.kt`, `burst/BurstViewerActivity.kt`, `cpp/video/RawVideoWriter` (setBurst), `RawVideoConvert` (thumbnail, readRows, mergeDng), `jni/RawVideoJni.cpp` | bd190927, 86adaa69, 723d6da9 | Generic (needs the RAW video path) |
+| DRIVE: BURST, INTERVAL, burst viewer | `burst/BurstDrive.kt`, `burst/BurstViewerActivity.kt`, `burst/BurstJpeg.kt`, `cpp/renderer/BurstExposure.h`, `cpp/video/RawVideoWriter` (setBurst), `RawVideoConvert` (thumbnail, readRows, mergeDng, Still), `jni/RawVideoJni.cpp` | bd190927, 86adaa69, 723d6da9, 1b4276ff | Generic (needs the RAW video path) |
 | BRACKET, HDR merge, preview | `burst/BurstDrive.kt`, `burst/BracketHdr.kt`, `NativeCaptureScreenController` (startBracket, previewBracket), `pano/StackJni.cpp` and `convert/DngConverter` (mergeBracketDng; apos-fandango's), `pipeline/BracketPreview.h` | f6dee68e, 64c1dc03, d1a1f630 | Generic |
 | PANO | `pano/PanoMode.kt`, `pano/PanoMerger.kt`, `ui/PanoOverlay.kt`, `cpp/pano/PanoStitch*` (apos-fandango's, OpenCV built at configure time) | 63685046 (apos-fandango main 98b070c) | Generic; adds OpenCV to the APK |
 | STAR TRAILS | `native/astro_stack` Trails (apos-fandango's, whole), `capture/single/TrailsSession` (his), `NativeCaptureScreenController` (runTrails, trailsProbe), `night/NightPlanner.kt` (trailsForProbe), `SessionFrameCallbacks.cpp` (nightProbe; his) | 8aa04337 (apos-fandango, release x14u-2026.12.19), 948e7a0f, abd3a5ae | Generic |

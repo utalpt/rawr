@@ -125,12 +125,13 @@ shortcuts in HyperOS's own menu, or a system update, may also put it back.
 
 ## Catch a fast moment
 1. **DRIVE**, then **BURST** (in testing): a tap takes 10 to 300 RAW frames at up to 30 fps.
-2. A long press on **DRIVE** opens the burst viewer: find the best frame and **SAVE DNG**.
+2. A long press on **DRIVE** opens the burst viewer: find the best frame, then **JPG** (finished, with your look and
+   photo frame), **DNG** or **EDIT**.
 
 ## A time-lapse
 1. On a tripod, **DRIVE**, then **INTERVAL** (in testing): one RAW frame every 1 to 60 s.
 2. **FRAMES** sets how many (or ∞ until you tap the shutter again).
-3. In the burst viewer, save the frames you want as DNGs, or **STACK** / **TRAILS** a range.
+3. In the burst viewer, save the frames you want (**JPG** or **DNG**), or **STACK** / **TRAILS** a range.
 
 ## Silky water or clouds
 1. **LONG**, **EFFECT: SMOOTH** (in testing), and a **LENGTH**.
