@@ -34,6 +34,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,12 +50,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rawr.camera.i18n.tr
+import com.rawr.camera.ui.CaptureColors
+import com.rawr.camera.ui.CaptureFlat
+import com.rawr.camera.ui.CapturePalette
 import com.rawr.camera.ui.CaptureTheme
+import com.rawr.camera.ui.flatPanel
 import com.rawr.camera.video.RawVideoConversion
 import com.rawr.camera.video.RawVideoConvertNative
 import java.io.File
@@ -67,7 +76,7 @@ import org.json.JSONObject
  * and, in one, shows every frame as a quick look decoded straight from the file (no file per
  * frame, nothing developed at capture): a strip of small pictures, the chosen frame larger, and SAVE DNG for the
  * chosen frame (into DCIM/Camera, compressed or not as Settings > Video's CinemaDNG option says) or SAVE JPG
- * (BurstJpeg: with the camera's look or film and its photo frame). In the list, holding one selects it and taps add
+ * (BurstJpeg: with the camera's look or film and its photo frame), or EDIT to open it in the Renderer. In the list, holding one selects it and taps add
  * others, to delete them together (Paulo, Jan 1). The quick look is
  * not a development: levels, white balance, the camera's matrix and a brightness for the screen.
  */
@@ -299,27 +308,32 @@ class BurstViewerActivity : ComponentActivity() {
         }
     }
 
-    /** The chosen frame developed with the camera's look or film and its photo frame, into DCIM/Camera (BurstJpeg). */
-    private fun saveJpg(index: Int) {
+    /**
+     * The chosen frame with the camera's look or film and its photo frame: a JPEG into DCIM/Camera (BurstJpeg), or [edit]: open in the
+     * Renderer with the same recipe, which keeps a copy of its own; no DNG goes to the gallery.
+     */
+    private fun develop(index: Int, edit: Boolean) {
         val current = open ?: return
         if (busy.isNotEmpty()) return
-        busy = "Saving"
+        busy = if (edit) "Opening" else "Saving"
         // Leaving the burst meanwhile is fine: its file is closed on this same thread, after this.
         worker.execute {
             val name = current.clip.name.removeSuffix(".rraw") + "_" + (index + 1).toString().padStart(3, '0') +
                 com.rawr.camera.renderer.BURST_JPEG + ".dng"
-            val error = runCatching {
-                val dng = File(BurstJpeg.folder(this), name)
-                val message = android.os.ParcelFileDescriptor.open(dng, android.os.ParcelFileDescriptor.MODE_CREATE or
+            val dng = runCatching { File(if (edit) BurstJpeg.editFolder(this) else BurstJpeg.folder(this), name) }.getOrNull()
+            val error = if (dng == null) "no folder" else runCatching {
+                android.os.ParcelFileDescriptor.open(dng, android.os.ParcelFileDescriptor.MODE_CREATE or
                     android.os.ParcelFileDescriptor.MODE_READ_WRITE or android.os.ParcelFileDescriptor.MODE_TRUNCATE).use { pfd ->
                     RawVideoConvertNative.nativeDng(current.handle, index, pfd.fd, true)
                 }
-                if (message.isEmpty()) BurstJpeg.add(this, dng) else dng.delete()
-                message
             }.getOrElse { it.message ?: "failed" }
+            if (error.isEmpty() && dng != null) { if (!edit) BurstJpeg.add(this, dng) } else dng?.delete()
             runOnUiThread {
                 busy = ""
                 if (error.isNotEmpty()) Toast.makeText(this, tr("Could not save") + ": $error", Toast.LENGTH_LONG).show()
+                else if (edit && dng != null && !isFinishing) startActivity(Intent(Intent.ACTION_EDIT)
+                    .setClass(this, com.rawr.camera.renderer.RendererActivity::class.java)
+                    .setDataAndType(android.net.Uri.fromFile(dng), "image/x-adobe-dng"))
             }
         }
     }
@@ -439,26 +453,29 @@ class BurstViewerActivity : ComponentActivity() {
                 else tr("Could not save") + ": ${jpegs.error}", Toast.LENGTH_LONG).show()
         }
         BackHandler(enabled = current != null || chosen.isNotEmpty()) { if (current != null) closeBurst() else chosen = emptySet() }
-        Column(Modifier.fillMaxSize().background(Color(0xFF0C0C0E)).systemBarsPadding().padding(12.dp)) {
-            Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-                Key(tr("BACK")) { if (current != null) closeBurst() else if (chosen.isNotEmpty()) chosen = emptySet() else finish() }
-                Spacer(Modifier.width(12.dp))
-                if (current != null) Key("«") { step(-1) }
-                Text(
-                    if (current == null) (if (chosen.isEmpty()) tr("Bursts") else sizeOf(clips.filter { it.name in chosen }))
-                    else "${clips.indexOfFirst { it.name == current.clip.name } + 1} / ${clips.size}",
-                    color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                    modifier = Modifier.padding(horizontal = if (current == null) 0.dp else 10.dp)
-                )
-                if (current != null) Key("»") { step(1) }
-                Spacer(Modifier.weight(1f))
-                when {
-                    busy.isNotEmpty() -> Text(tr(busy), color = Color(0xFFE56456), fontSize = 13.sp)
-                    current != null -> Key(tr("DELETE")) { deleteBurst() }
-                    chosen.isNotEmpty() -> Key(tr("DELETE"), accent = true) { deleteChosen() }
-                    clips.isNotEmpty() -> Text(tr("Hold one to select"), color = Color(0xFF9A9AA0), fontSize = 12.sp)
+        Column(Modifier.fillMaxSize().background(CaptureColors.Background).systemBarsPadding().padding(12.dp)) {
+            Row(Modifier.fillMaxWidth().height(KEY_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
+                Key(icon = BurstIcons.Back, description = "BACK") {
+                    if (current != null) closeBurst() else if (chosen.isNotEmpty()) chosen = emptySet() else finish()
+                }
+                if (current != null) {
+                    Spacer(Modifier.weight(1f))
+                    Key(icon = BurstIcons.Previous, description = "Previous") { step(-1) }
+                    Title("${clips.indexOfFirst { it.name == current.clip.name } + 1} / ${clips.size}")
+                    Key(icon = BurstIcons.Next, description = "Next") { step(1) }
+                    Spacer(Modifier.weight(1f))
+                    Key(icon = BurstIcons.Delete, description = "DELETE") { deleteBurst() }
+                } else {
+                    Title(if (chosen.isEmpty()) tr("Bursts") else sizeOf(clips.filter { it.name in chosen }))
+                    Spacer(Modifier.weight(1f))
+                    when {
+                        busy.isNotEmpty() -> Text(tr(busy), color = CaptureColors.Accent, fontSize = 13.sp)
+                        chosen.isNotEmpty() -> Key(icon = BurstIcons.Delete, description = "DELETE") { deleteChosen() }
+                        clips.isNotEmpty() -> Text(tr("Hold one to select"), color = CaptureColors.TextSecondary, fontSize = 12.sp)
+                    }
                 }
             }
+            Spacer(Modifier.height(8.dp))
             if (current == null) BurstList() else BurstFrames(current, jpegs.waiting)
         }
     }
@@ -468,7 +485,7 @@ class BurstViewerActivity : ComponentActivity() {
     private fun BurstList() {
         if (clips.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(tr("No bursts yet. In Photo, set DRIVE to BURST and tap the shutter."), color = Color(0xFF9A9AA0), fontSize = 14.sp)
+                Text(tr("No bursts yet. In Photo, set DRIVE to BURST and tap the shutter."), color = CaptureColors.TextSecondary, fontSize = 14.sp)
             }
             return
         }
@@ -484,8 +501,8 @@ class BurstViewerActivity : ComponentActivity() {
                     askCover(clip)
                 }
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF1B1B1E))
-                        .border(2.dp, if (clip.name in chosen) Color(0xFFE56456)
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(CaptureFlat.fill(CaptureColors.Chip))
+                        .border(2.dp, if (clip.name in chosen) CaptureColors.Accent
                             else if (clip.name == last) Color(0xFF6C8CD5) else Color.Transparent, RoundedCornerShape(12.dp))
                         .combinedClickable(onLongClick = { chosen = chosen.flipped(clip.name) }) {
                             if (chosen.isEmpty()) openBurst(clip) else chosen = chosen.flipped(clip.name)
@@ -502,7 +519,7 @@ class BurstViewerActivity : ComponentActivity() {
                         Text(clip.name.removeSuffix(".rraw").removeSuffix("_BURST").removePrefix("RAWR_"),
                             color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         Text((if (isVideo(clip)) tr("RAW VIDEO") + " · " else "") +
-                            "%.0f MB".format(java.util.Locale.ROOT, clip.bytes / 1e6), color = Color(0xFF9A9AA0), fontSize = 12.sp)
+                            "%.0f MB".format(java.util.Locale.ROOT, clip.bytes / 1e6), color = CaptureColors.TextSecondary, fontSize = 12.sp)
                     }
                 }
             }
@@ -520,16 +537,25 @@ class BurstViewerActivity : ComponentActivity() {
                     modifier = Modifier.align(where).padding(8.dp)
                         .background(Color.Black.copy(alpha = .55f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp))
                 note("${selected + 1} / ${current.frames} · ${current.fps} fps", Color.White, Alignment.TopStart)
-                if (jpegs > 0) note("JPG · $jpegs", Color(0xFFE56456), Alignment.TopEnd)
+                if (busy.isNotEmpty()) note(tr(busy), CaptureColors.Accent, Alignment.TopEnd)
+                else if (jpegs > 0) note("JPG · $jpegs", CaptureColors.Accent, Alignment.TopEnd)
+                if (selected > 0) Key(Modifier.align(Alignment.CenterStart).padding(8.dp), BurstIcons.FrameBack, overPicture = true,
+                    description = "Previous") { select(selected - 1) }
+                if (selected < current.frames - 1) Key(Modifier.align(Alignment.CenterEnd).padding(8.dp), BurstIcons.FrameNext,
+                    overPicture = true, description = "Next") { select(selected + 1) }
             }
             Spacer(Modifier.height(8.dp))
             val strip = androidx.compose.runtime.key(current.handle) { rememberLazyListState() }
+            LaunchedEffect(selected) {  // the arrows went out of the strip's view
+                val seen = strip.layoutInfo.visibleItemsInfo
+                if (seen.isNotEmpty() && selected !in seen.first().index + 1 until seen.last().index) strip.animateScrollToItem((selected - 1).coerceAtLeast(0))
+            }
             LazyRow(state = strip, horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.height(72.dp)) {
                 items((0 until current.frames).toList(), key = { it }) { index ->
                     LaunchedEffect(index, current.handle) { askSmall(index) }
                     Box(
-                        Modifier.size(96.dp, 72.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF1B1B1E))
-                            .border(2.dp, if (index == selected) Color(0xFFE56456)
+                        Modifier.size(96.dp, 72.dp).clip(RoundedCornerShape(6.dp)).background(CaptureFlat.fill(CaptureColors.Chip))
+                            .border(2.dp, if (index == selected) CaptureColors.Accent
                                 else if (index in minOf(rangeA, rangeB)..maxOf(rangeA, rangeB)) Color(0xFF6C8CD5)
                                 else Color.Transparent, RoundedCornerShape(6.dp))
                             .clickable { select(index) }
@@ -542,35 +568,43 @@ class BurstViewerActivity : ComponentActivity() {
             }
             Spacer(Modifier.height(8.dp))
             // The merge: A and B mark the range on the chosen frame (blue in the strip); STACK and TRAILS merge it.
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Key("A ${rangeA + 1}") { rangeA = selected }
-                Key("B ${rangeB + 1}") { rangeB = selected }
-                Spacer(Modifier.weight(1f))
-                Key(tr("TRAILS")) { merge(2) }
-                Key(tr("STACK"), accent = true) { merge(3) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Key(Modifier.weight(1f), label = "A ${rangeA + 1}") { rangeA = selected }
+                Key(Modifier.weight(1f), label = "B ${rangeB + 1}") { rangeB = selected }
+                Key(Modifier.weight(1f), label = "TRAILS") { merge(2) }
+                Key(Modifier.weight(1f), label = "STACK") { merge(3) }
             }
             Spacer(Modifier.height(8.dp))
+            // The chosen frame: into the Renderer, or saved.
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Key("‹") { if (selected > 0) select(selected - 1) }
-                Key("›") { if (selected < current.frames - 1) select(selected + 1) }
-                Spacer(Modifier.weight(1f))
-                Key(tr("SAVE DNG"), accent = true) { saveDng(selected) }
-                Key(tr("SAVE JPG"), accent = true) { saveJpg(selected) }
+                Key(Modifier.weight(1f), BurstIcons.Edit, "EDIT") { develop(selected, edit = true) }
+                Key(Modifier.weight(1f), BurstIcons.Dng, "DNG", description = "SAVE DNG") { saveDng(selected) }
+                Key(Modifier.weight(1f), BurstIcons.Jpg, "JPG", description = "SAVE JPG") { develop(selected, edit = false) }
             }
         }
     }
 
     @Composable
-    private fun Key(label: String, accent: Boolean = false, onClick: () -> Unit) {
-        Box(
-            Modifier.height(40.dp).clip(RoundedCornerShape(10.dp))
-                .background(if (accent) Color(0xFF3C2826) else Color(0xFF212225))
-                .border(1.dp, if (accent) Color(0xFFE56456) else Color(0xFF34353A), RoundedCornerShape(10.dp))
-                .clickable(onClick = onClick).padding(horizontal = 14.dp),
-            contentAlignment = Alignment.Center
+    private fun Title(text: String) = Text(text, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+        modifier = Modifier.padding(horizontal = 12.dp))
+
+    /** Every key of the viewer: one look, the theme's (Paulo, Jan 1) - the capture screen's surface and shape, the icon in the accent. */
+    @Composable
+    private fun Key(modifier: Modifier = Modifier, icon: ImageVector? = null, label: String = "", overPicture: Boolean = false,
+                    description: String = label, onClick: () -> Unit) {
+        val shape = CapturePalette.shape(12.dp)
+        val said = tr(description)
+        Row(
+            modifier.height(KEY_HEIGHT).then(if (label.isEmpty()) Modifier.width(KEY_HEIGHT) else Modifier).clip(shape)
+                .flatPanel(CaptureFlat.fill(CaptureColors.Chip), shape, overPicture)
+                .border(1.dp, Color.White.copy(alpha = .08f), shape)
+                .clickable(role = Role.Button, onClick = onClick)
+                .semantics { contentDescription = said },
+            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(label, color = if (accent) Color(0xFFE56456) else Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+            if (icon != null) Icon(icon, null, Modifier.size(20.dp), tint = CaptureColors.Accent)
+            if (icon != null && label.isNotEmpty()) Spacer(Modifier.width(7.dp))
+            if (label.isNotEmpty()) Text(tr(label), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                 maxLines = 1, softWrap = false)
         }
     }
@@ -578,6 +612,8 @@ class BurstViewerActivity : ComponentActivity() {
     private fun Set<String>.flipped(name: String) = if (name in this) this - name else this + name
 
     companion object {
+        private val KEY_HEIGHT = 46.dp
+
         /** Small pictures kept around the one being looked at. */
         private const val MAX_SMALL = 160
 

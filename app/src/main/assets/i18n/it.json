@@ -2614,5 +2614,7 @@
  "Hold one to select": "Tieni premuto per selezionare",
  "Delete the selected files?": "Eliminare i file selezionati?",
  "could not be deleted": "non eliminati",
- "Delete this burst?": "Eliminare questa raffica?"
+ "Delete this burst?": "Eliminare questa raffica?",
+ "Previous": "Precedente",
+ "Next": "Successivo"
 }

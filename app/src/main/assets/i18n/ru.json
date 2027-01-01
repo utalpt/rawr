@@ -2614,5 +2614,7 @@
  "Hold one to select": "Удерживайте, чтобы выбрать",
  "Delete the selected files?": "Удалить выбранные файлы?",
  "could not be deleted": "не удалось удалить",
- "Delete this burst?": "Удалить эту серию?"
+ "Delete this burst?": "Удалить эту серию?",
+ "Previous": "Назад",
+ "Next": "Далее"
 }

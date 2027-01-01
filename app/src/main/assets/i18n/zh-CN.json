@@ -2946,5 +2946,7 @@
  "Hold one to select": "长按选择",
  "Delete the selected files?": "删除所选文件?",
  "could not be deleted": "未能删除",
- "Delete this burst?": "删除这组连拍?"
+ "Delete this burst?": "删除这组连拍?",
+ "Previous": "上一个",
+ "Next": "下一个"
 }

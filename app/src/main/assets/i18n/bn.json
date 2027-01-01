@@ -2984,5 +2984,7 @@
  "Hold one to select": "বাছতে চেপে ধরুন",
  "Delete the selected files?": "বাছাই করা ফাইলগুলো মুছবেন?",
  "could not be deleted": "মোছা যায়নি",
- "Delete this burst?": "এই বার্স্টটি মুছবেন?"
+ "Delete this burst?": "এই বার্স্টটি মুছবেন?",
+ "Previous": "আগের",
+ "Next": "পরের"
 }

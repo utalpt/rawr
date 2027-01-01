@@ -48,6 +48,13 @@ internal object BurstJpeg {
         if (state.value.waiting == 0) listFiles()?.forEach { it.delete() }
     }
 
+    /** Where a frame on its way to the Renderer stands until it has its own copy; the ones before are cleared. */
+    fun editFolder(context: Context): File = File(context.cacheDir, "burst_edit").apply {
+        mkdirs()
+        val now = System.currentTimeMillis()
+        listFiles()?.forEach { if (now - it.lastModified() > 120_000) it.delete() }
+    }
+
     fun add(context: Context, dng: File) {
         val app = context.applicationContext
         mutableState.update { it.copy(waiting = it.waiting + 1) }

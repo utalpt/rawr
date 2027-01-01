@@ -2614,5 +2614,7 @@
  "Hold one to select": "Prime um para selecionar",
  "Delete the selected files?": "Apagar os ficheiros selecionados?",
  "could not be deleted": "por apagar",
- "Delete this burst?": "Apagar esta rajada?"
+ "Delete this burst?": "Apagar esta rajada?",
+ "Previous": "Anterior",
+ "Next": "Seguinte"
 }

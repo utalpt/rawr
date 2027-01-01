@@ -297,8 +297,9 @@ internal class RendererStore private constructor(private val context: Context) {
             if (!multi && !burst && !lofic) optString("autoKeyExposure").takeIf { it.isNotBlank() }?.let { put("capturedAutoKeyExposure", it) }
         }.toString().let(assets::resolve)
         RendererRecipe.decode(frozen, library) // Validate before the editor is composed.
+        // A burst's frame opens as its SAVE JPG comes out (burst/BurstViewerActivity).
         val draft = assets.resolve(RendererRecipe.startingDraft(frozen, library,
-            captured = RendererRecipe.replaysRecipe(job.capture, embedded), lofic = lofic).let { d ->
+            captured = RendererRecipe.replaysRecipe(job.capture, embedded), lofic = lofic || burst).let { d ->
                 if (floatDng == null) d else JSONObject(d).put("denoiseEnabled", true).toString()
             })
         return job.copy(original = frozen, draft = draft, width = w, height = h, rawr = rawr,

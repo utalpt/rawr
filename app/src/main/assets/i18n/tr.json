@@ -2984,5 +2984,7 @@
  "Hold one to select": "Seçmek için basılı tut",
  "Delete the selected files?": "Seçilen dosyalar silinsin mi?",
  "could not be deleted": "silinemedi",
- "Delete this burst?": "Bu seri silinsin mi?"
+ "Delete this burst?": "Bu seri silinsin mi?",
+ "Previous": "Önceki",
+ "Next": "Sonraki"
 }
