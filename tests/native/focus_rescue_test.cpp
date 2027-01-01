@@ -102,6 +102,10 @@ int main() {
         soft.blur(13);
         const auto out = soft.read();
         CHECK(out.judged() && out.blurred() && out.quarter < 0.2f);
+        // In focus only in a corner: no subject.
+        for (int y = kH * 74 / 100; y < kH; ++y)
+            for (int x = kW * 78 / 100; x < kW; ++x) soft.light[size_t(y) * kW + x] = sharp.light[size_t(y) * kW + x];
+        CHECK(soft.read().blurred());
         // One thing in focus in it: a picture as it should be.
         for (int y = 560; y < 1000; ++y)
             for (int x = 700; x < 1300; ++x) soft.light[size_t(y) * kW + x] = sharp.light[size_t(y) * kW + x];

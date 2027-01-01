@@ -17,11 +17,14 @@ namespace rawrcam::imaging {
 // The limits come from RAW files of his 1x: of 104 in focus none is called blurred. With 20 pixels of blur added 35 of 62 are, with 28
 // 46 of 61, with 38 (everything metres away, the lens at 35 cm) 51 of 61. With a sharp subject before such a background: 7 of 61
 // when it is a fifth of the frame wide, 17 when it is a twelfth; the look then finds it where it is and lets go (FocusRescue.h).
+// What is sharp only in the outer patches, a fifth of the frame at each side, is no subject (Paulo, Jan 1: a bottle and then his leg,
+// 35 cm away in a corner, kept the net out): with three sharp patches in a corner, 50 of 64 blurred pictures are seen, 17 before;
+// of the 104 in focus still none is called blurred.
 struct BlurReading {
     int64_t timestampNs = 0;
     int seen = 0;           // patches with something to judge
     float quarter = 0.0f;   // the crispness (DetailLevel) the better quarter of them reaches
-    float best = 0.0f;      // that of the best one, less its doubt
+    float best = 0.0f;      // that of the best one off the edges, less its doubt
     std::array<float, 2> detail{0.5f, 0.5f};  // where in the frame: the one nearest the middle
     static constexpr int kPatches = 4;
     static constexpr float kQuarter = 0.22f, kBest = 0.45f;

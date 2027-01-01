@@ -27,7 +27,8 @@ BlurReading readBlur(const RawView& raw) {
             // What a blur leaves has to stand clear of the noise.
             if (!(l.mid > kVisible * l.midError) || !(l.coarse > kVisible * l.midError)) continue;
             crisp[size_t(out.seen++)] = l.crispness();
-            out.best = std::max(out.best, (l.fine - kVisible * l.fineError) / l.coarse);
+            if (i > 0 && i < kAcross - 1 && j > 0 && j < kDown - 1)  // not at the edges (BlurCheck.h)
+                out.best = std::max(out.best, (l.fine - kVisible * l.fineError) / l.coarse);
             if (const float d = std::hypot((x - 0.5f) * float(raw.width), (y - 0.5f) * float(raw.height)); d < nearest) {
                 nearest = d;
                 out.detail = {x, y};
