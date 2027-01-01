@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -91,6 +92,10 @@ class BurstViewerActivity : ComponentActivity() {
     private val asked = HashSet<Int>()
     // The list: names chosen to be deleted together; empty: none, a tap opens.
     private var chosen by mutableStateOf<Set<String>>(emptySet())
+    // The list stays where it was while a burst is open (Paulo, Jan 1); [last] is the one seen last, outlined in it.
+    private val list = LazyListState()
+    private var last by mutableStateOf("")
+    private val coverAsked = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     @Volatile private var generation = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -116,18 +121,28 @@ class BurstViewerActivity : ComponentActivity() {
                 clips = found
                 chosen = chosen intersect found.map { it.name }.toSet()
             }
-            found.take(40).forEach { clip ->
-                if (covers.containsKey(clip.name)) return@forEach
-                val bitmap = runCatching {
-                    val handle = openHandle(clip) ?: return@runCatching null
-                    try {
-                        val info = JSONObject(RawVideoConvertNative.nativeInfo(handle.first))
-                        bitmapOf(handle.first, 0, 3, info.optJSONObject("header")?.optInt("rotationDegrees") ?: 0)
-                    } finally {
-                        RawVideoConvertNative.nativeClose(handle.first)
-                    }
-                }.getOrNull()
-                if (bitmap != null) runOnUiThread { covers[clip.name] = bitmap }
+        }
+    }
+
+    private fun listed(name: String) = list.layoutInfo.visibleItemsInfo.any { it.key == name }
+
+    /** A row's picture, read when the row comes into view (only the newest 40 had one); rows scrolled past are skipped. */
+    private fun askCover(clip: RawVideoConversion.Clip) {
+        if (covers.containsKey(clip.name) || !coverAsked.add(clip.name)) return
+        worker.execute {
+            val bitmap = if (open != null || !listed(clip.name)) null else runCatching {
+                val handle = openHandle(clip) ?: return@runCatching null
+                try {
+                    val info = JSONObject(RawVideoConvertNative.nativeInfo(handle.first))
+                    bitmapOf(handle.first, 0, 3, info.optJSONObject("header")?.optInt("rotationDegrees") ?: 0)
+                } finally {
+                    RawVideoConvertNative.nativeClose(handle.first)
+                }
+            }.getOrNull()
+            coverAsked.remove(clip.name)
+            if (bitmap != null) runOnUiThread {
+                if (covers.size >= MAX_COVERS) covers.keys.filterNot { listed(it) }.forEach { covers.remove(it) }
+                covers[clip.name] = bitmap
             }
         }
     }
@@ -174,6 +189,9 @@ class BurstViewerActivity : ComponentActivity() {
                 } else if (mine != generation) {
                     worker.execute { RawVideoConvertNative.nativeClose(result.handle) }
                 } else {
+                    // From one burst straight to another: the one on screen until now.
+                    open?.let { before -> worker.execute { RawVideoConvertNative.nativeClose(before.handle) } }
+                    last = clip.name
                     small.clear()
                     asked.clear()
                     large = null
@@ -185,6 +203,14 @@ class BurstViewerActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** The next (+1) or previous (-1) burst or RAW video of the list. */
+    private fun step(by: Int) {
+        val current = open ?: return
+        if (busy.isNotEmpty()) return
+        val at = clips.indexOfFirst { it.name == current.clip.name }
+        if (at >= 0) clips.getOrNull(at + by)?.let { openBurst(it) }
     }
 
     private fun closeBurst() {
@@ -278,12 +304,11 @@ class BurstViewerActivity : ComponentActivity() {
         val current = open ?: return
         if (busy.isNotEmpty()) return
         busy = "Saving"
-        val mine = generation
+        // Leaving the burst meanwhile is fine: its file is closed on this same thread, after this.
         worker.execute {
             val name = current.clip.name.removeSuffix(".rraw") + "_" + (index + 1).toString().padStart(3, '0') +
                 com.rawr.camera.renderer.BURST_JPEG + ".dng"
             val error = runCatching {
-                if (mine != generation) return@runCatching "closed"
                 val dng = File(BurstJpeg.folder(this), name)
                 val message = android.os.ParcelFileDescriptor.open(dng, android.os.ParcelFileDescriptor.MODE_CREATE or
                     android.os.ParcelFileDescriptor.MODE_READ_WRITE or android.os.ParcelFileDescriptor.MODE_TRUNCATE).use { pfd ->
@@ -421,26 +446,23 @@ class BurstViewerActivity : ComponentActivity() {
             Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
                 Key(tr("BACK")) { if (current != null) closeBurst() else if (chosen.isNotEmpty()) chosen = emptySet() else finish() }
                 Spacer(Modifier.width(12.dp))
+                if (current != null) Key("«") { step(-1) }
                 Text(
                     if (current == null) (if (chosen.isEmpty()) tr("Bursts") else sizeOf(clips.filter { it.name in chosen }))
-                    else "${current.frames} ${tr("frames")} · ${current.fps} fps",
-                    color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold
+                    else "${clips.indexOfFirst { it.name == current.clip.name } + 1} / ${clips.size}",
+                    color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    modifier = Modifier.padding(horizontal = if (current == null) 0.dp else 10.dp)
                 )
+                if (current != null) Key("»") { step(1) }
                 Spacer(Modifier.weight(1f))
                 when {
                     busy.isNotEmpty() -> Text(tr(busy), color = Color(0xFFE56456), fontSize = 13.sp)
-                    current != null -> {
-                        if (jpegs.waiting > 0) {
-                            Text("JPG · ${jpegs.waiting}", color = Color(0xFFE56456), fontSize = 13.sp)
-                            Spacer(Modifier.width(8.dp))
-                        }
-                        Key(tr(if (isVideo(current.clip)) "DELETE VIDEO" else "DELETE BURST")) { deleteBurst() }
-                    }
+                    current != null -> Key(tr("DELETE")) { deleteBurst() }
                     chosen.isNotEmpty() -> Key(tr("DELETE"), accent = true) { deleteChosen() }
                     clips.isNotEmpty() -> Text(tr("Hold one to select"), color = Color(0xFF9A9AA0), fontSize = 12.sp)
                 }
             }
-            if (current == null) BurstList() else BurstFrames(current)
+            if (current == null) BurstList() else BurstFrames(current, jpegs.waiting)
         }
     }
 
@@ -453,11 +475,21 @@ class BurstViewerActivity : ComponentActivity() {
             }
             return
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Back from a burst reached with « »: where it is in the list, if out of view.
+        LaunchedEffect(Unit) {
+            val at = clips.indexOfFirst { it.name == last }
+            if (at >= 0 && !listed(last)) list.scrollToItem((at - 2).coerceAtLeast(0))
+        }
+        LazyColumn(state = list, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(clips, key = { it.name }) { clip ->
+                LaunchedEffect(clip.name) {
+                    kotlinx.coroutines.delay(80) // a row scrolled past is gone by then
+                    askCover(clip)
+                }
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF1B1B1E))
-                        .border(2.dp, if (clip.name in chosen) Color(0xFFE56456) else Color.Transparent, RoundedCornerShape(12.dp))
+                        .border(2.dp, if (clip.name in chosen) Color(0xFFE56456)
+                            else if (clip.name == last) Color(0xFF6C8CD5) else Color.Transparent, RoundedCornerShape(12.dp))
                         .combinedClickable(onLongClick = { chosen = chosen.flipped(clip.name) }) {
                             if (chosen.isEmpty()) openBurst(clip) else chosen = chosen.flipped(clip.name)
                         }.padding(8.dp),
@@ -481,18 +513,20 @@ class BurstViewerActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun BurstFrames(current: Open) {
+    private fun BurstFrames(current: Open, jpegs: Int) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(12.dp)).background(Color.Black),
                 contentAlignment = Alignment.Center) {
                 val picture = large ?: small[selected]
                 if (picture != null) Image(picture.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                Text("${selected + 1} / ${current.frames}", color = Color.White, fontSize = 13.sp,
-                    modifier = Modifier.align(Alignment.TopStart).padding(8.dp)
+                @Composable fun note(text: String, color: Color, where: Alignment) = Text(text, color = color, fontSize = 13.sp,
+                    modifier = Modifier.align(where).padding(8.dp)
                         .background(Color.Black.copy(alpha = .55f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp))
+                note("${selected + 1} / ${current.frames} · ${current.fps} fps", Color.White, Alignment.TopStart)
+                if (jpegs > 0) note("JPG · $jpegs", Color(0xFFE56456), Alignment.TopEnd)
             }
             Spacer(Modifier.height(8.dp))
-            val strip = rememberLazyListState()
+            val strip = androidx.compose.runtime.key(current.handle) { rememberLazyListState() }
             LazyRow(state = strip, horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.height(72.dp)) {
                 items((0 until current.frames).toList(), key = { it }) { index ->
                     LaunchedEffect(index, current.handle) { askSmall(index) }
@@ -539,7 +573,8 @@ class BurstViewerActivity : ComponentActivity() {
                 .clickable(onClick = onClick).padding(horizontal = 14.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(label, color = if (accent) Color(0xFFE56456) else Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(label, color = if (accent) Color(0xFFE56456) else Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                maxLines = 1, softWrap = false)
         }
     }
 
@@ -548,6 +583,9 @@ class BurstViewerActivity : ComponentActivity() {
     companion object {
         /** Small pictures kept around the one being looked at. */
         private const val MAX_SMALL = 160
+
+        /** List pictures kept (under 1 MB each). */
+        private const val MAX_COVERS = 120
 
         /** Most frames in one merge (time, not memory: the stacker works in strips). */
         const val MAX_MERGE = 100
