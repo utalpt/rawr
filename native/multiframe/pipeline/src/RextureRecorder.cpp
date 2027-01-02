@@ -531,7 +531,7 @@ void RextureRecorder::recordRobustness(VkCommandBuffer c, bool debug, std::uint3
                                        bool shortFrame) const {
     const auto& er = arena_.image(slot == 1 ? "rx_er_b" : "rx_er");
     const RobustPc p{config_.noiseAlpha, config_.noiseBeta, debug ? 1 : 0, gain,
-                     (config_.quad ? 1 : 0) | (config_.movingAsBefore ? 2 : 0), shortFrame ? 1 : 0};
+                     (config_.quad ? 1 : 0) | (config_.robustAsBefore ? 2 : 0), shortFrame ? 1 : 0};
     // A long frame of a ladder burst merges as any long frame does; only the short and normal ones take the ladder shaders.
     const auto shader = config_.shadowWeighting && allowShadow && isShadowCompanion(gain) ? ShaderId::RxRobustShadow
                         : config_.ladder ? ShaderId::RxRobustLadder
@@ -792,7 +792,7 @@ void RextureRecorder::recordMovingRestore(VkCommandBuffer c, VkImageView rawU16,
     for (int i = 0; i < 3; ++i) p.iwb[i] = 1.0f / f.whiteBalance[i];
     p.alpha = config_.noiseAlpha;
     p.beta = config_.noiseBeta;
-    p.before = config_.movingAsBefore ? 1 : 0;
+    p.before = config_.restoreAsBefore ? 1 : 0;
     ImageBinding raw{0, rawU16, VK_IMAGE_LAYOUT_GENERAL};
     const DispatchBindings b{{raw, ib(1, out), ib(2, arena_.image("rx_mot")), ib(3, arena_.image("rx_lc_m")), ib(4, ga),
                               ib(5, arena_.image("rx_mov_gb")), ib(6, arena_.image("rx_acc_a"))},

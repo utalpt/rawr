@@ -32,8 +32,9 @@ struct Config {
     // broad area (a sea, waves), the merge blended a few misplaced copies of the texture (soft, painted, glints dimmed); the base
     // frame's own detail finer than ~0.05 c/px is put back there. Static areas and small or patchy movers are left as merged.
     bool movingRestore = true;
-    // Rawr 17U fork, comparison only: moving water as before this fork's two changes (rx_moving.comp, rx_robust.comp).
-    bool movingAsBefore = false;
+    // Rawr 17U fork, comparison only: moving water as before this fork's change to rx_moving.comp, and to rx_robust.comp.
+    bool restoreAsBefore = false;
+    bool robustAsBefore = false;
     // Experimental same-ISO shadow companions. The caller keeps the base at normal exposure.
     bool shadowWeighting = false;
     // Quad-Bayer frames merged directly (no per-frame remosaic): each colour covers a 2 x 2 block, blocks in the order of cfa.

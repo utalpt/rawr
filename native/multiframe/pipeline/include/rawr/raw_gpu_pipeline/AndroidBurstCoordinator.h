@@ -226,8 +226,8 @@ class AndroidBurstCoordinator final {
     void setRextureFullDetailStep(bool on) noexcept { rextureFullDetailStep_ = on; }
     // Rexture moving-texture restore (raw_merge_rexture_gpu::Config::movingRestore) for the next run(); on by default.
     void setRextureMovingRestore(bool on) noexcept { rextureMovingRestore_ = on; }
-    // Rawr 17U fork, comparison only: raw_merge_rexture_gpu::Config::movingAsBefore for the next run(); off by default.
-    void setRextureMovingAsBefore(bool on) noexcept { rextureMovingAsBefore_ = on; }
+    // Rawr 17U fork, comparison only: raw_merge_rexture_gpu::Config::restoreAsBefore and robustAsBefore for the next run(); off by default.
+    void setRextureMovingAsBefore(bool restore, bool robust) noexcept { rextureRestoreAsBefore_ = restore; rextureRobustAsBefore_ = robust; }
     // Rexture companions: submit each chunk while the previous one still runs, so the GPU does not idle between them (on
     // Adreno 840 the synchronous submit / wait cost ~140 ms of a 30-frame 12 MP merge, and the GPU clocked lower). Only
     // where the merge queue has a lower priority than the preview's, so the preview still runs at every chunk boundary.
@@ -353,7 +353,8 @@ class AndroidBurstCoordinator final {
     VkImageView rextureQuadBase_ = VK_NULL_HANDLE;
     bool rextureFullDetailStep_ = false;
     bool rextureMovingRestore_ = true;
-    bool rextureMovingAsBefore_ = false;
+    bool rextureRestoreAsBefore_ = false;
+    bool rextureRobustAsBefore_ = false;
     bool rextureShadowWeighting_ = false;
     std::optional<std::uint32_t> rextureFirstLongFrame_;
     std::optional<std::uint32_t> rextureFirstLadderFrame_;
