@@ -82,10 +82,10 @@ private val creditGroups = listOf(
         "REQUESTS, REPORTS AND TESTS",
         listOf(
             "柴芜" to "", "KavasCr" to "", "Psychofedex" to "", "iG0Lka" to "", "rayfon" to "", "dvrn.drmz" to "",
-            "rifandaadam" to "", "NaveenRayala" to "", "Internet Explorer" to "", "Lynette" to "",
+            "Adam Muhammad (rifandaadam)" to "", "NaveenRayala" to "", "Internet Explorer" to "", "Lynette" to "",
             "Aleksander Szymczak" to "", "Matt" to "", "Tom" to "", "Galițchi Cezar" to "", "Faisal Arnob" to "",
             "Solarvors" to "", "Oleg I" to "", "QualityDoesMatter" to "",
-            "Pece" to "", "Vladislav Fedorov" to "", "BER Nard" to "", "Ami" to "", "Utpal" to ""
+            "Pece" to "", "Vladislav Fedorov" to "", "BER Nard" to "", "Ami" to "", "Utpal" to "", "Wa Bo" to ""
         )
     ),
     CreditGroup("OPEN SOURCE", listOf("" to "The libraries Rawr uses are listed under Open-source licenses"))

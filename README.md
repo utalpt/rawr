@@ -95,6 +95,11 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
 - **Bracket for Rexture on the 17 Ultra's sensor** (Ed's #243; Settings > Photo > Capture > Multiframe): the JPEG gets
   the sensor's own colour order. Without it, Bracket photos came out with doubled lines unless Rexture Native RGB was
   on. *(Already in Rawr: Ed's #258.)*
+- **Moving water in Rexture, improved** (on Ed's Rexture): where things move, the detail taken back from a single frame
+  comes from the green pixels only, so the fine mesh is weaker; and in clean light, frames where a wave is no longer in
+  the same place count much less, so the sun's glitter has fewer coloured specks. Nothing to turn on. On the 17U at 12 MP
+  the glitter keeps 96-97% of a single frame's fine detail (74-83% before); at 24 MP some mesh can still show on dark sea
+  in direct sun.
 - **A merged photo right after a lens change** (17 Ultra) waits, 1 s at most, for the new lens's frames and exposure,
   so none of the last lens's go into it.
 - **Photos in quick succession** (on Ed's #261): each frame is let go as soon as it has been used, and a new photo leaves
@@ -265,10 +270,11 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   model line, lens parameters, date and time, look and coordinates; the model line starts as the name the phone gives
   and can be rewritten; one's own text with {date}, {lens} and {look}; a logo to the left of the text - Rawr's mark
   (Ed's launcher glyph, the default), one's own image, or none; "Save as my frame" keeps a design (My frames). The
-  frame is drawn after the JPEG is saved - by default a second file named -FRAME beside the original - keeping the
-  photo's EXIF and its Ultra HDR gain map. On photos, merged HDR brackets, merged panoramas and what the Renderer
+  frame is added after the JPEG is saved - by default a second file named -FRAME beside the original - keeping the
+  photo's EXIF and its Ultra HDR gain map. The photo itself is not saved a second time: its JPEG data is copied as it is
+  and only the frame is encoded (Adam Muhammad's report on Telegram). On photos, merged HDR brackets, merged panoramas and what the Renderer
   develops; DNGs are never changed; JPEGs over 52 MP get no frame. No brand marks ship with the app. Holding a frame
-  on the Frames screen shows it large. On the 17U: 0.5-0.7 s for a 12.6 MP photo.
+  on the Frames screen shows it large. On the 17U: 1.0-1.5 s for a 12 MP photo, 2.2 s for 24 MP.
 - **Flash and torch** (in testing; from apos-fandango's Rawr X14U): a button beside the timer. Photo: OFF / AUTO /
   ON / TORCH (AUTO and ON meter with a pre-flash and fire on a single-frame photo; with multiframe on, Ed's #202
   merges a burst of flash-lit frames, asked at 30 fps on the 17U so the sensor keeps the viewfinder's mode); Video:
@@ -702,6 +708,10 @@ its commits and whether it is generic or 17U-only: [Porting notes](#porting-note
   stabilisation keeps working when it is asked off (itzdfplayer's report); DNGs from RAW sizes with fewer rows than the
   sensor, such as Tele DSG.
 
+**OPPO Find X9 Ultra (with Wa Bo's photos)**
+- The ultra-wide's distortion correction: the phone reports none, so the built-in profiles carry measured values, for
+  0.6x and for H0.6 (50 MP) where the profile has it. Load device profile once to get it. Sent to Ed as #272.
+
 **Xiaomi 15 Ultra**
 - A **23mm DCG4** lens in the built-in profile, without root: the main camera's DCG sensor mode (14-bit) at
   4096x2560. From Alessio's lens profile, tested by him on his 15 Ultra.
@@ -772,7 +782,7 @@ Credits are in the commits and in the code comments.
 | Lens DCP in the fast video pass | `cpp/video/VideoFastPath` (GridPass), `VideoRecorder.cpp` (dcpFastEnabled) | see the CHANGELOG | Generic; measured on the 17U |
 | One viewfinder at a time | `OneViewfinder.kt` | see the CHANGELOG | Generic |
 | Stabilisation (mikebilly's PR #18), Level horizon, Lighter | `geometry/Stabilizer.h`, `StabilizerTuning.h`, `cpp/video/VideoFastPath` (warp, turn and tight passes), `shaders/video_fast_yuv.comp`, `VideoRecorder.cpp` (stabilizerReach), `video/StabilizerSensor.kt` | b4dacfc9 (mikebilly's PR #18 with the fork's part), 225e781b, fe7d3542, 1b6735c8 | Generic (mikebilly's stabiliser; figures from the 17U) |
-| Photo frames | `frame/PhotoFrame.kt` (designs, drawing, EXIF and gain map), `frame/FrameActivity.kt`, hooks in `CaptureViewModel.kt`, `BracketHdr.kt`, `PanoMerger.kt`, `RendererOutputPublisher.kt` | d510f9bc | Generic |
+| Photo frames | `frame/PhotoFrame.kt` (designs, drawing, EXIF and gain map), `frame/FrameActivity.kt`, `frame/FramedJpeg.kt`, `cpp/encoding/jpeg/FramedJpeg.cpp` and `cpp/jni/FramedJpegJni.cpp` (the photo's JPEG data kept), hooks in `CaptureViewModel.kt`, `BracketHdr.kt`, `PanoMerger.kt`, `RendererOutputPublisher.kt` | d510f9bc | Generic |
 | The fork's settings in Ed's backup | `settings/preferences/ForkBackup.kt`, three hooks in `SettingsBackupStore.kt`, one in `SettingsActivity.kt` | f9bfc55a, a6cf79ac | Generic (lists the fork's preference files) |
 | Linear DNG export (Renderer) | `convert/DngConverter.cpp` (writeLinearDng), `jni/RendererJni.cpp` (linearDng), `renderer/RendererExportCoordinator.kt` (exportLinearDng) | caa82332 | Generic |
 | Clean recording view, DND while recording | `ClassicCaptureLayout.kt` (and the recording rate of the scopes) | 36752802 | Generic |
@@ -801,6 +811,7 @@ Credits are in the commits and in the code comments.
 | Five mode tabs, chip help and reset | `ui/CaptureControls.kt` (ModeSelectorStrip), `ui/NightPanel.kt` (chipHelp, chipReset, RangeRuler) | 31a85366, 1cb8b3c3, e1875718 | Generic |
 | Photos in quick succession | `capture/multiframe/QuickPhotos.h`, `FramePins.h`, `MultiframeFrameRing.cpp`, `BurstJob.cpp` | 97c1a5cba | Generic |
 | The light in video, LUMA in video | `session/SessionFrameCallbacks.cpp`, `color/LumaScene.h`, `video/ContextKeptArea.h` | ba50c0451, 10a903554 | +0.3 EV generic; LUMA 17U |
+| Moving water in Rexture | `merge_rexture/shaders/rx_moving.comp`, `rx_robust.comp` | see the CHANGELOG | Generic |
 | Hot pixels (from 1/30 s; warm pixels in merges; Rexture uses Ed's #257) | `merge_rexture/shaders/rx_hot_detect.comp`, `rx_hot_conceal.comp`, `AndroidBurstCoordinator.cpp` (concealHotPixels; HDR+, HDR+ Bracketed), `MergeProcessor.cpp`, `develop/HotPixelMemory.cpp`, `develop/HotPixelConceal.cpp` (findIsolatedHotPixels), `capture/single/SingleFrameCaptureDevelop.cpp` | 734923a5, 1612bf1c, fd226784, 14f81de2, cdbb1376, e94a5c5a, 858a54f4 | Generic (bursts and single photos) |
 | Flash and torch | `CameraRequestControls.cpp`, `NativeCameraController.cpp`, `FlashSettings.kt`, `FlashTopBarButton` in `CaptureTopBar.kt` | 9a15b6cd (apos-fandango 88a36648 and later) | Generic where the camera has a flash unit |
 | Focus peaking ALWAYS, PEAK LVL | `integration/OverlayTriggerManager.kt`, `RawDevelopRecorder.cpp` (focusDetailScale), `ui/ViewfinderQuickRail.kt` | a224913b (apos-fandango 13ca6b92), aabfb47e | Generic |
