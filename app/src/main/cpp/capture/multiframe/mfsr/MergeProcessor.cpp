@@ -1,6 +1,8 @@
 #include "capture/multiframe/mfsr/MergeProcessor.h"
 #include "develop/HotPixelMemory.h"
 
+#include <sys/system_properties.h>
+
 #include <cmath>
 #include <stdexcept>
 
@@ -79,6 +81,14 @@ rawr::raw_gpu_pipeline::BurstRunResult MergeProcessor::run(
                             algorithm != rawr::raw_gpu_pipeline::MergeAlgorithm::Rexture;
     coordinator.setHotPixelConceal(longFrames);
     coordinator.setRextureFullDetailStep(tuning.rextureDetailRestore == 2u);
+    if (algorithm == rawr::raw_gpu_pipeline::MergeAlgorithm::Rexture) {
+        // Rawr 17U fork: moving water, this fork's two changes to Rexture (rx_moving.comp, rx_robust.comp). debug.rawr.rexture_water 0 =
+        // as before, for comparison.
+        char value[PROP_VALUE_MAX]{};
+        const bool before = __system_property_get("debug.rawr.rexture_water", value) > 0 && value[0] == '0';
+        coordinator.setRextureMovingAsBefore(before);
+        LOGI("MULTIFRAME_WATER changed=%d", before ? 0 : 1);
+    }
     const bool superRes = tuning.superRes != 0 && algorithm == rawr::raw_gpu_pipeline::MergeAlgorithm::Rexture;
     coordinator.setRextureSuperRes(superRes);
     std::optional<std::uint32_t> firstLongFrame;

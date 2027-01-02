@@ -103,7 +103,7 @@ constexpr float kBlack = 64.0f, kWhite = 1023.0f;
 constexpr float kWb[3] = {2.2f, 1.0f, 1.6f};
 bool isGreen(uint32_t x, uint32_t y) { return ((x + y) & 1u) == 1u; }   // RGGB
 int channel(uint32_t x, uint32_t y) { return isGreen(x, y) ? 1 : ((y & 1u) == 0u ? 0 : 2); }
-struct Pc { float black[4]; float white; int32_t w, h, cfa, op; float iwb[3]; float alpha, beta; };
+struct Pc { float black[4]; float white; int32_t w, h, cfa, op; float iwb[3]; float alpha, beta; int32_t before; };
 constexpr float kAlpha = 3e-4f, kBeta = 1e-7f;   // single-frame noise variance alpha * level + beta (normalised raw)
 bool flatWall(uint32_t x, uint32_t y) { return x < 224 && y >= 64 && y < 128; }
 }  // namespace

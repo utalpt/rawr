@@ -530,7 +530,8 @@ constexpr std::uint32_t kRobustTile = 32;
 void RextureRecorder::recordRobustness(VkCommandBuffer c, bool debug, std::uint32_t slot, float gain, bool allowShadow,
                                        bool shortFrame) const {
     const auto& er = arena_.image(slot == 1 ? "rx_er_b" : "rx_er");
-    const RobustPc p{config_.noiseAlpha, config_.noiseBeta, debug ? 1 : 0, gain, config_.quad ? 1 : 0, shortFrame ? 1 : 0};
+    const RobustPc p{config_.noiseAlpha, config_.noiseBeta, debug ? 1 : 0, gain,
+                     (config_.quad ? 1 : 0) | (config_.movingAsBefore ? 2 : 0), shortFrame ? 1 : 0};
     // A long frame of a ladder burst merges as any long frame does; only the short and normal ones take the ladder shaders.
     const auto shader = config_.shadowWeighting && allowShadow && isShadowCompanion(gain) ? ShaderId::RxRobustShadow
                         : config_.ladder ? ShaderId::RxRobustLadder
@@ -780,7 +781,7 @@ void RextureRecorder::recordRestoration(VkCommandBuffer c, VkImageView rawU16, c
 // motion over a broad area (config.movingRestore).
 void RextureRecorder::recordMovingRestore(VkCommandBuffer c, VkImageView rawU16, const MultiframeFrameParameters& f) const {
     if (!config_.movingRestore) return;
-    struct { float black[4]; float white; std::int32_t w, h, cfa, op; float iwb[3]; float alpha, beta; } p{};
+    struct { float black[4]; float white; std::int32_t w, h, cfa, op; float iwb[3]; float alpha, beta; std::int32_t before; } p{};
     const auto& out = arena_.image("linear_output");
     const auto& ga = arena_.image("rx_mov_ga");
     std::copy(f.normalization.blackByPhase.begin(), f.normalization.blackByPhase.end(), p.black);
@@ -791,6 +792,7 @@ void RextureRecorder::recordMovingRestore(VkCommandBuffer c, VkImageView rawU16,
     for (int i = 0; i < 3; ++i) p.iwb[i] = 1.0f / f.whiteBalance[i];
     p.alpha = config_.noiseAlpha;
     p.beta = config_.noiseBeta;
+    p.before = config_.movingAsBefore ? 1 : 0;
     ImageBinding raw{0, rawU16, VK_IMAGE_LAYOUT_GENERAL};
     const DispatchBindings b{{raw, ib(1, out), ib(2, arena_.image("rx_mot")), ib(3, arena_.image("rx_lc_m")), ib(4, ga),
                               ib(5, arena_.image("rx_mov_gb")), ib(6, arena_.image("rx_acc_a"))},

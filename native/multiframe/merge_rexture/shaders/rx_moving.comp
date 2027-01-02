@@ -3,7 +3,10 @@
 // Rexture moving-texture restore (after the grain pass and the detail fit). Where most companions were rejected for motion over a
 // broad area (a sea, waves) the merge blended a few misplaced copies of the moving texture: soft, painted, glints dimmed. There the
 // base frame's own detail finer than ~0.05 c/px is put back: out_c += gate (D - gauss(D)) / wb_c, D = base green - output green,
-// sigma SIGMA_LP px. The base green is the base frame's green samples (others: the mean of their 4 green neighbours).
+// sigma SIGMA_LP px. D is taken where the sensor measured green; a red or blue site takes the mean D of its 4 green neighbours.
+// Rawr 17U fork: before, a red or blue site took the mean of the 4 greens as its base green, which is softer than the output's own green
+// there, so the restore softened every other pixel: a mesh of 2 px on moving water, and red and blue sites with less detail than green ones
+// (a 12 MP sea at ISO 50: green sites kept 96% of the base frame's fine detail, red and blue 88%; on sand all the same).
 // Gate, at 1/8 resolution: raw = smoothstep(REJ_LO, REJ_HI, rejected share of the covering companions) * (1 - smoothstep(M_LO,
 // M_HI, m)), averaged over a cell, blurred (sigma GATE_SIGMA cells, ~32 px), then smoothstep(G_LO, G_HI): a thin or patchy partly
 // rejected zone around a moving subject (hair, a scooter) stays out (patchy single-frame grain next to clean merge = blotches), and
@@ -24,6 +27,7 @@ layout(push_constant) uniform P {
     int w, h, cfa, op;
     float iwb0, iwb1, iwb2;
     float alpha, beta;    // single-frame noise model (normalised raw)
+    int before;           // 1: as before this fork's change (comparison, debug.rawr.rexture_water 0)
 } p;
 #include "rx_common.glsl"
 
@@ -54,6 +58,20 @@ float baseGreen(ivec2 q) {
     const int xl = q.x > 0 ? q.x - 1 : q.x + 1, xr = q.x < p.w - 1 ? q.x + 1 : q.x - 1;   // mirrored at the border
     const int yu = q.y > 0 ? q.y - 1 : q.y + 1, yd = q.y < p.h - 1 ? q.y + 1 : q.y - 1;
     return 0.25 * (rawAt(ivec2(xl, q.y)) + rawAt(ivec2(xr, q.y)) + rawAt(ivec2(q.x, yu)) + rawAt(ivec2(q.x, yd)));
+}
+// Base green minus the output's green at a green site.
+float diffAtGreen(ivec2 q) {
+    const float merged = imageLoad(outI, q).y;
+#ifdef RX_LADDER
+    if (merged > 0.9) return 0.0;   // the base is clipped there: nothing of it to put back
+#endif
+    return rawAt(q) - merged;
+}
+float diffAt(ivec2 q) {   // q inside the image
+    if (rxChannel(q, p.cfa) == 1) return diffAtGreen(q);
+    const int xl = q.x > 0 ? q.x - 1 : q.x + 1, xr = q.x < p.w - 1 ? q.x + 1 : q.x - 1;   // mirrored at the border
+    const int yu = q.y > 0 ? q.y - 1 : q.y + 1, yd = q.y < p.h - 1 ? q.y + 1 : q.y - 1;
+    return 0.25 * (diffAtGreen(ivec2(xl, q.y)) + diffAtGreen(ivec2(xr, q.y)) + diffAtGreen(ivec2(q.x, yu)) + diffAtGreen(ivec2(q.x, yd)));
 }
 float gateAt(ivec2 q) {   // bilinear on the 1/8 grid (cell centres at 8 c + 3.5)
     ivec2 n = imageSize(gA);
@@ -119,6 +137,10 @@ void main() {
     const ivec2 n = ivec2(p.w - 1, p.h - 1);
     for (int i = tid; i < T * T; i += 256) {
         ivec2 t = clamp(wo - RT + ivec2(i % T, i / T), ivec2(0), n);
+        if (p.before == 0) {
+            sD[i] = diffAt(t);
+            continue;
+        }
 #ifdef RX_LADDER
         const float merged = imageLoad(outI, t).y;   // the base is clipped there: nothing of it to put back
         sD[i] = merged > 0.9 ? 0.0 : baseGreen(t) - merged;

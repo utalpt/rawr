@@ -1059,6 +1059,7 @@ BurstRunResult AndroidBurstCoordinator::runRexture(const std::vector<BurstFrame>
     config.fullDetailStep = rextureFullDetailStep_;
     config.keepDetailStep = superRes && rextureDetailRestore_;
     config.movingRestore = rextureMovingRestore_;
+    config.movingAsBefore = rextureMovingAsBefore_;
     config.shadowWeighting = rextureShadowWeighting_;
     config.quad = rextureQuad_;
     config.ladder = rextureFirstLadderFrame_.has_value();
