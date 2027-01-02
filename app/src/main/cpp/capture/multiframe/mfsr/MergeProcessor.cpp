@@ -82,10 +82,12 @@ rawr::raw_gpu_pipeline::BurstRunResult MergeProcessor::run(
     coordinator.setHotPixelConceal(longFrames);
     coordinator.setRextureFullDetailStep(tuning.rextureDetailRestore == 2u);
     if (algorithm == rawr::raw_gpu_pipeline::MergeAlgorithm::Rexture) {
-        // Rawr 17U fork: moving water, this fork's two changes to Rexture (rx_moving.comp, rx_robust.comp). debug.rawr.rexture_water, for
-        // comparison: 0 = as before, 2 = only rx_moving's.
+        // Rawr 17U fork: moving water, this fork's two changes to Rexture (rx_moving.comp, rx_robust.comp). For frames up to
+        // 4800 wide (12 MP); wider ones (25, 50 MP) merge as before, as they were not measured there. debug.rawr.rexture_water, for
+        // comparison, at any size: 0 = as before, 2 = only rx_moving's, 1 = both.
         char value[PROP_VALUE_MAX]{};
-        const int water = __system_property_get("debug.rawr.rexture_water", value) <= 0 ? 1 : value[0] == '0' ? 0 : value[0] == '2' ? 2 : 1;
+        const int water = __system_property_get("debug.rawr.rexture_water", value) <= 0 ? (width <= 4800u ? 1 : 0)
+                          : value[0] == '0' ? 0 : value[0] == '2' ? 2 : 1;
         coordinator.setRextureMovingAsBefore(water == 0, water != 1);
         LOGI("MULTIFRAME_WATER changed=%d", water);
     }
