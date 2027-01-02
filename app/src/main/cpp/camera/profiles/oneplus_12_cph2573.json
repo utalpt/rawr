@@ -1,0 +1,159 @@
+{
+  "id": "oneplus_12_cph2573",
+  "schema": 2,
+  "name": "OnePlus 12 (CPH2573)",
+  "version": 1,
+  "default": true,
+  "match": {
+    "models": [
+      "CPH2573"
+    ],
+    "verifiedModels": [
+      "CPH2573"
+    ],
+    "propertyPrefixes": {
+      "ro.product.device": "OP595DL1"
+    }
+  },
+  "description": "Standard lenses (F1x, 0.6x, 1x, 3x) plus a 50MP main lens on logical Camera 0 (RAW16 8192x6144, buffer usage 0x100003, fixed 640x480 YUV companion, no vendor keys).",
+  "lenses": [
+    {
+      "id": "F1x",
+      "camera": {
+        "id": "1",
+        "physical": ""
+      },
+      "streams": {
+        "raw": {
+          "format": "RAW16",
+          "width": 3280,
+          "height": 2464
+        }
+      },
+      "image": {
+        "levels": {
+          "static": true,
+          "black": [64, 64, 64, 64],
+          "white": 1023
+        }
+      }
+    },
+    {
+      "id": "0.6x",
+      "camera": {
+        "id": "3",
+        "physical": ""
+      },
+      "streams": {
+        "raw": {
+          "format": "RAW16",
+          "width": 4000,
+          "height": 3000
+        }
+      },
+      "image": {
+        "levels": {
+          "static": true,
+          "black": [64, 64, 64, 64],
+          "white": 1023
+        }
+      }
+    },
+    {
+      "id": "1x",
+      "camera": {
+        "id": "2",
+        "physical": ""
+      },
+      "streams": {
+        "raw": {
+          "format": "RAW16",
+          "width": 4096,
+          "height": 3072
+        }
+      },
+      "image": {
+        "levels": {
+          "static": true,
+          "black": [64, 64, 64, 64],
+          "white": 1023
+        }
+      }
+    },
+    {
+      "id": "3x",
+      "camera": {
+        "id": "4",
+        "physical": ""
+      },
+      "streams": {
+        "raw": {
+          "format": "RAW16",
+          "width": 4624,
+          "height": 3472
+        }
+      },
+      "image": {
+        "levels": {
+          "static": true,
+          "black": [64, 64, 64, 64],
+          "white": 1023
+        }
+      }
+    },
+    {
+      "id": "50MP",
+      "ownButton": true,
+      "camera": {
+        "id": "0",
+        "physical": ""
+      },
+      "streams": {
+        "raw": {
+          "format": "RAW16",
+          "width": 4096,
+          "height": 3072
+        },
+        "photo": {
+          "format": "RAW16",
+          "width": 8192,
+          "height": 6144,
+          "includePreview": false,
+          "mergeFrameLimit": 1,
+          "buffers": {
+            "usage": "0x100003",
+            "count": 2
+          },
+          "levels": {
+            "static": true,
+            "black": [64, 64, 64, 64],
+            "white": 1023
+          }
+        },
+        "companion": {
+          "mode": "fixed",
+          "width": 640,
+          "height": 480,
+          "format": "yuv",
+          "targeted": true,
+          "detach": false,
+          "buffers": {
+            "count": 3
+          }
+        }
+      },
+      "vendorKeys": [],
+      "image": {
+        "levels": {
+          "static": true,
+          "black": [64, 64, 64, 64],
+          "white": 1023
+        },
+        "sensorLayout": {
+          "block": 1,
+          "photoBlock": 1
+        }
+      }
+    }
+  ]
+}
