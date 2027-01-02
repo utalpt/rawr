@@ -576,6 +576,14 @@ add_library(rawrcam_native SHARED
 target_include_directories(rawrcam_native PRIVATE ../../../../native/tinydng)
 target_link_libraries(rawrcam_native PRIVATE rawr_tinydng)
 set_source_files_properties(video/RawVideoWriter.cpp video/RawVideoConvert.cpp video/RawVideoGpu.cpp PROPERTIES COMPILE_OPTIONS "-O3")
+# Rawr 17U fork: photo frames put into the photo's own JPEG. libjpeg's own API (coefficients), its jconfig.h made by the
+# nested build above, and the bitmaps' pixels.
+find_library(JNIGRAPHICS_LIB jnigraphics REQUIRED)
+target_sources(rawrcam_native PRIVATE encoding/jpeg/FramedJpeg.cpp jni/FramedJpegJni.cpp)
+target_include_directories(rawrcam_native PRIVATE ${LIBJPEG_TURBO_BINARY_DIR})
+target_link_libraries(rawrcam_native PRIVATE ${JNIGRAPHICS_LIB})
+add_dependencies(rawrcam_native libjpeg_turbo_external)
+set_source_files_properties(encoding/jpeg/FramedJpeg.cpp PROPERTIES COMPILE_OPTIONS "-O3")
 
 # Rawr 17U fork: PANO and the BRACKET HDR merge, from apos-fandango's rawr-xiaomi14u (his pano/ sources and this
 # build of OpenCV as he set it up). X14U Pano merge: OpenCV's stitcher in its own library (librawrcam_pano), loaded only when a set is merged, so the

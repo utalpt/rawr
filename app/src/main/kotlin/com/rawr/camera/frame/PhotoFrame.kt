@@ -624,6 +624,108 @@ object PhotoFrames {
     }
 
     private fun frame(context: Context, uri: Uri, config: FrameConfig, quality: Int, look: String): Uri? {
+        runCatching { frameKeepingPhoto(context, uri, config, quality, look) }
+            .onFailure { Log.w(TAG, "FRAME: the photo's own data could not be kept", it) }
+            .getOrNull()?.let { return it }
+        return frameSavedAgain(context, uri, config, quality, look)
+    }
+
+    /**
+     * The framed photo with the photo's own JPEG data in it: only the frame's blocks are encoded (FramedJpeg.kt). The
+     * file stays turned as the photo was, with the same orientation in its details. Null when this photo cannot be done
+     * that way; nothing has been written then.
+     */
+    private fun frameKeepingPhoto(context: Context, uri: Uri, config: FrameConfig, quality: Int, look: String): Uri? {
+        val resolver = context.contentResolver
+        val photo = resolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
+        val sourceExif = ExifInterface(photo.inputStream())
+        val turn = when (sourceExif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+            ExifInterface.ORIENTATION_UNDEFINED, ExifInterface.ORIENTATION_NORMAL -> 0
+            ExifInterface.ORIENTATION_ROTATE_90 -> 90
+            ExifInterface.ORIENTATION_ROTATE_180 -> 180
+            ExifInterface.ORIENTATION_ROTATE_270 -> 270
+            else -> return null
+        }
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(photo, 0, photo.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outWidth.toLong() * bounds.outHeight > MAX_PIXELS) return null
+        val w = if (turn % 180 == 0) bounds.outWidth else bounds.outHeight
+        val h = if (turn % 180 == 0) bounds.outHeight else bounds.outWidth
+        val info = FrameInfo.read(sourceExif, look)
+        val lay = FramePlace.onGrid(FrameRenderer.layout(w, h, config, info), w, h)
+        val stored = FramePlace.stored(lay, w, h, turn)
+        val needed = FramePlace.memory(w.toLong() * h, stored.width.toLong() * stored.height)
+        val memory = android.app.ActivityManager.MemoryInfo()
+        context.getSystemService(android.app.ActivityManager::class.java)?.getMemoryInfo(memory)
+        if (memory.availMem - memory.threshold < needed) {
+            Log.i(TAG, "FRAME: ${needed shr 20} MB needed to keep the photo's own data, ${memory.availMem shr 20} free")
+            return null
+        }
+        val source = BitmapFactory.decodeByteArray(photo, 0, photo.size, BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 }) ?: return null
+        val space = source.colorSpace ?: ColorSpace.get(ColorSpace.Named.SRGB)
+        // The frame is laid out upright; the canvas is turned back to how the photo is stored.
+        val back = Matrix().apply {
+            postRotate(-turn.toFloat())
+            when (turn) {
+                90 -> postTranslate(0f, lay.width.toFloat())
+                180 -> postTranslate(lay.width.toFloat(), lay.height.toFloat())
+                270 -> postTranslate(lay.height.toFloat(), 0f)
+            }
+        }
+        val logos = FrameStore.logos(context)
+        val framed = Bitmap.createBitmap(stored.width, stored.height, Bitmap.Config.ARGB_8888, false, space)
+        Canvas(framed).run {
+            drawBitmap(source, stored.left.toFloat(), stored.top.toFloat(), null)
+            concat(back)
+            FrameRenderer.draw(this, w, h, lay, config, info, logos)
+        }
+        // The same frame on nothing: where it drew, the photo's data has to give way.
+        val drawn = Bitmap.createBitmap(stored.width, stored.height, Bitmap.Config.ALPHA_8)
+        Canvas(drawn).run {
+            concat(back)
+            FrameRenderer.draw(this, w, h, lay, config, info, logos)
+        }
+        // Ultra HDR: Android writes the framed gain map with a picture of no matter; its own picture is left out.
+        val gain = if (Build.VERSION.SDK_INT >= 34 && source.hasGainmap()) {
+            val small = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888, false, space)
+            val place = Matrix().apply { setTranslate(stored.left.toFloat(), stored.top.toFloat()) }
+            carryGainmap(source, small, place, stored)
+            if (small.hasGainmap()) java.io.ByteArrayOutputStream().also { check(small.compress(Bitmap.CompressFormat.JPEG, quality, it)) { "Gain map encode failed" } }.toByteArray() else null
+        } else null
+        source.recycle()
+        val details = exifBlock(photo.inputStream())?.also { framedExif(it, stored.width, stored.height, upright = false) }
+        val temp = File(context.cacheDir, "frame_${System.nanoTime()}.jpg")
+        try {
+            val answer = FramedJpegNative.write(photo, framed, drawn, stored.left, stored.top, details, gain, temp.path)
+            framed.recycle()
+            drawn.recycle()
+            Log.i(TAG, "FRAME photo kept: $answer hdr=${gain != null} turn=$turn ${stored.width}x${stored.height}")
+            if (!answer.startsWith("ok")) return null
+            return try {
+                publish(context, uri, config) { out -> temp.inputStream().use { it.copyTo(out, 1 shl 16) } }
+            } catch (t: Throwable) {
+                // In the photo's own place, a write cut short must not leave half a photo.
+                if (!config.keepOriginal) runCatching { resolver.openOutputStream(uri, "wt")?.use { it.write(photo) } }
+                throw t
+            }
+        } finally {
+            temp.delete()
+        }
+    }
+
+    /** Writes the framed file with [write]: a second file next to the photo, or the photo itself. */
+    private fun publish(context: Context, uri: Uri, config: FrameConfig, write: (java.io.OutputStream) -> Unit): Uri {
+        val target = if (config.keepOriginal) sibling(context, uri) else null
+        val destination = target ?: uri
+        context.contentResolver.openOutputStream(destination, "wt")?.use(write) ?: error("Cannot write $destination")
+        if (target != null && target.authority == MediaStore.AUTHORITY) {
+            context.contentResolver.update(target, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
+        }
+        return destination
+    }
+
+    /** As before the photo's own data was kept: the whole picture encoded again. For a photo the other way cannot take. */
+    private fun frameSavedAgain(context: Context, uri: Uri, config: FrameConfig, quality: Int, look: String): Uri? {
         val resolver = context.contentResolver
         val sourceExif = resolver.openInputStream(uri)?.use { ExifInterface(it) } ?: return null
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -667,11 +769,9 @@ object PhotoFrames {
             // The photo's own EXIF block goes into the framed file whole (every field, the description's lines, the
             // lens name), with only the orientation and the size set to the framed picture's.
             val details = runCatching {
-                resolver.openInputStream(uri)?.use { exifBlock(it) }?.also { uprightExif(it, lay.width, lay.height) }
+                resolver.openInputStream(uri)?.use { exifBlock(it) }?.also { framedExif(it, lay.width, lay.height, upright = true) }
             }.onFailure { Log.w(TAG, "FRAME: the photo's details were not copied", it) }.getOrNull()
-            val target = if (config.keepOriginal) sibling(context, uri) else null
-            val destination = target ?: uri
-            resolver.openOutputStream(destination, "wt")?.use { out ->
+            return publish(context, uri, config) { out ->
                 java.io.DataInputStream(temp.inputStream().buffered(1 shl 16)).use { input ->
                     check(input.readUnsignedShort() == 0xFFD8) { "Not a JPEG" }
                     out.write(0xFF); out.write(0xD8)
@@ -697,11 +797,7 @@ object PhotoFrames {
                     }
                     input.copyTo(out, 1 shl 16)
                 }
-            } ?: error("Cannot write $destination")
-            if (target != null && target.authority == MediaStore.AUTHORITY) {
-                resolver.update(target, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
             }
-            return destination
         } finally {
             temp.delete()
         }
@@ -727,8 +823,8 @@ object PhotoFrames {
         }
     }
 
-    /** Sets an EXIF block's orientation to upright and its picture size to [width] x [height], in place. */
-    private fun uprightExif(block: ByteArray, width: Int, height: Int) {
+    /** Sets an EXIF block's picture size to [width] x [height], and with [upright] its orientation to upright, in place. */
+    private fun framedExif(block: ByteArray, width: Int, height: Int, upright: Boolean) {
         val tiff = 10  // marker, length and "Exif\0\0" come first
         val little = block[tiff] == 'I'.code.toByte()
         fun u16(at: Int): Int {
@@ -750,7 +846,7 @@ object PhotoFrames {
         for (i in 0 until u16(first)) {
             val entry = first + 2 + i * 12
             when (u16(entry)) {
-                0x0112 -> put16(entry + 8, 1)
+                0x0112 -> if (upright) put16(entry + 8, 1)
                 0x8769 -> sub = tiff + u32(entry + 8)
             }
         }
