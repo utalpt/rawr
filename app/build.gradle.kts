@@ -458,8 +458,8 @@ val i18nTemplate = tasks.register<I18nTemplateTask>("generateI18nTemplate") {
 // (com.rawr.camera, signed by its author) and its debug build
 // (com.rawr.camera.debug), so a tester can carry Ed's and this fork's at once.
 // Code and namespace stay com.rawr.camera.
-val releaseApplicationId = "x17u.rawr.camera"
-val debugApplicationId = "x17u.rawr.camera.debug"
+val releaseApplicationId = "op12.rawr.camera"
+val debugApplicationId = "op12.rawr.camera.debug"
 
 // Rawr 17U release number on top of Ed's version: the release workflow passes -Prawr17uRelease=N from a
 // v<version>-17u.<N> tag. Release versionName <version>-17u.<N>, versionCode <Ed's code> * 100 + N, so every
@@ -474,7 +474,7 @@ androidComponents {
     }
     // Optimized build for device measurements (debug key, installs next to the debug build).
     onVariants(selector().withBuildType("benchmark")) { variant ->
-        variant.applicationId.set("x17u.rawr.camera.benchmark")
+        variant.applicationId.set("op12.rawr.camera.benchmark")
     }
     onVariants(selector().withBuildType("release")) { variant ->
         variant.applicationId.set(releaseApplicationId)
@@ -605,14 +605,14 @@ android {
     buildTypes {
         debug {
             // The id itself is set in androidComponents above (debugApplicationId).
-            resValue("string", "app_name", "Rawr 17U Debug")
-            resValue("string", "renderer_launcher_label", "Rawr 17U Debug Renderer")
+            resValue("string", "app_name", "Rawr OP12 Debug")
+            resValue("string", "renderer_launcher_label", "Rawr OP12 Debug Renderer")
             // Native EXIF Software tag; must match BuildConfig.VERSION_NAME.
             externalNativeBuild { cmake { arguments += "-DRAWR_VERSION_FILE=${debugNativeVersionFile.absolutePath}" } }
         }
         release {
-            resValue("string", "app_name", "Rawr 17U")
-            resValue("string", "renderer_launcher_label", "Rawr 17U Renderer")
+            resValue("string", "app_name", "Rawr OP12")
+            resValue("string", "renderer_launcher_label", "Rawr OP12 Renderer")
             versionNameSuffix = "-17u"
             // Native EXIF Software tag; must match BuildConfig.VERSION_NAME (set in androidComponents above).
             externalNativeBuild { cmake { arguments += "-DRAWR_VERSION_NAME=${forkVersionName(requireNotNull(defaultConfig.versionName))}" } }
@@ -626,8 +626,8 @@ android {
         create("benchmark") {
             initWith(getByName("release"))
             applicationIdSuffix = ".benchmark"
-            resValue("string", "app_name", "Rawr 17U Benchmark")
-            resValue("string", "renderer_launcher_label", "Rawr 17U Benchmark Renderer")
+            resValue("string", "app_name", "Rawr OP12 Benchmark")
+            resValue("string", "renderer_launcher_label", "Rawr OP12 Benchmark Renderer")
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
         }
